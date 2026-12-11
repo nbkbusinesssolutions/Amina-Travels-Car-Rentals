@@ -1,0 +1,220 @@
+# Development log
+- 10 Dec 2026 — Migration handoff prepared. Lovable B1 complete, B2 partial, B3–B5 pending. Latest verified draft commit `9e123799a694d19401b5f77f0dedb805485a7412`. No local source code exported by this package. No local build executed yet. See CURRENT_STATE.md.
+
+- 10 Dec 2026 — **Stage A0: Project import, portability and baseline verification**
+  - **Scope**: Stage A0 only (export audit, 35-record parity, Lovable dependency/asset audit, local Bun setup, baseline test/lint/typecheck/build/browser verification, output rate/secret scan, screenshot capture). No redesign or A1 edits performed.
+  - **Baseline / Export verification**:
+    - `node migration-tools/check-export.mjs` exited with code `1`: `MATCH src/routes/fleet.tsx`; `DIFF` on `package.json`, `src/components/ameena/home-sections.tsx`, `src/components/ameena/journey-dock.tsx`, `src/lib/enquiry-context.tsx`, `src/data/ameena-fleet.ts`, `src/styles.css`, `vite.config.ts`, `AGENTS.md` (8 mismatched fingerprints). `Catalogue IDs: 35 unique: 35 rate-like field or value: not detected`.
+    - Manual source inspection confirms the export corresponds to the **partial B2 Lovable checkpoint** (`src/data/ameena-fleet.ts` allowlisted `Vehicle` shape without rates, Roadbook B2 `home-sections.tsx`, `journey-dock.tsx`, `enquiry-context.tsx`, `styles.css`, and all documented B2 source defects in `CURRENT_STATE.md`).
+    - 35-record parity vs `project-brief/FLEET_PRESERVATION.csv`: **35/35 exact matches, 0 diffs** (`wedding: 8`, `selfdrive: 10`, `bus: 3`, `airport: 3`, `corporate: 3`, `bike: 8`).
+    - No `.env*` files present in project root.
+  - **Environment, tests, typecheck, lint, build & output scan**:
+    - Runtime: Node `v24.12.0`, Bun `1.4.5` (`C:\Users\ateeq\.bun\bin\bun.exe`), Git `2.52.0.windows.1`.
+    - `bun install --frozen-lockfile`: **exit 0** (520 packages installed from `bun.lock`).
+    - `bun run test` (`vitest run`): **exit 0** — 3 files, 15/15 tests passed (`enquiry-context.test.ts` 3, `fleet-data.test.ts` 6, `app-routing.test.tsx` 6).
+    - `bunx tsc --noEmit`: **exit 0** (no errors).
+    - `bun run build` (`vite build`): **exit 0** (client, SSR, and Nitro `cloudflare-module` built into `.output/`).
+    - `bun run lint` (`eslint .`): **exit 1** — 257 problems: 248 `prettier/prettier` formatting errors (across `src/*` and `migration-tools/check-export.mjs`) + 9 `react-refresh/only-export-components` warnings (`src/components/ui/*` and `src/lib/enquiry-context.tsx`); 0 non-Prettier lint errors. Left unformatted in A0 to preserve baseline source before A1.
+    - `.output/` scan for rates, source maps, and secrets: 0 `.map` files; 0 real rate/secret leaks (2 benign false positives verified: `.group/day` CSS class in `styles-D_lEmmuu.css` and `"proper href"` JSDoc string in `@tanstack/react-router`).
+  - **Local runtime & browser verification**:
+    - `bun run dev` (`vite dev`): **HTTP 200** on `http://localhost:8080/`.
+    - Browser checks at desktop `1440×900` and mobile `390×844` on `/`, `/fleet`, `/fleet?category=wedding`, and `/does-not-exist-404`:
+      - `0` browser console errors, `0` horizontal overflow on desktop (`1425px`) and mobile (`375px`).
+      - `/fleet` displays all 35 vehicles; `Wedding & Events` filter updates URL to `?category=wedding` and shows 8 vehicles; `"Swift"` search shows 1 result; `"Details"` dialog opens and closes on `Escape`; mobile `Quick contact` bar hides while hero actions are visible and appears on scroll; no pricing text rendered anywhere.
+      - **Broken images**: **15/15 `<img>` broken on `/` and 37/37 `<img>` broken on `/fleet`** because all 32 `.asset.json` descriptors point to `/__l5e/assets-v1/...` and return HTTP `404` locally.
+      - **Other baseline UI defects observed**: desktop `.desktop-nav` `Fleet` link (`<a>`) is top-aligned vs `<button>` items; `/does-not-exist-404` `"Go home"` button renders dark text on dark green background (`a { color: inherit }` overriding `.text-primary-foreground`); plus B2 defects already registered in `CURRENT_STATE.md`.
+    - `bun run preview` (`vite preview` on `http://localhost:4173/`): **HTTP 500** on `/` and `/fleet` (`ERR_MODULE_NOT_FOUND: Cannot find module '.../dist/server/server.js'`) because Nitro (`preset: cloudflare-module`) outputs to `.output/` only during `vite build` and does not hook `vite preview`.
+  - **Baseline screenshots captured** (`project-brief/visuals/baseline/`):
+    - `home-1440-baseline.png`, `home-1440-services-baseline.png`, `home-1440-featured-baseline.png`, `home-1440-footer-baseline.png`
+    - `home-390-baseline.png`, `home-390-scrolled-baseline.png`
+    - `fleet-1440-baseline.png`, `fleet-390-baseline.png`, `not-found-404-1440-baseline.png`
+  - **Asset ledger (32 Lovable descriptors + 1 local favicon)**:
+    - Local binary verified: `public/favicon.png` (PNG, `64×64`, 5,606 bytes; rights/brand confirmation pending owner).
+    - Missing binaries (32 descriptors under `src/assets/ameena/*.asset.json`, all pointing to `/__l5e/assets-v1/...`, status **MISSING LOCAL BINARY / HTTP 404 locally**, subject/rights/dimensions unverified until owner supplies originals):
+      - `hero-car.asset.json` -> `ameena-hero-car.jpg` (`image/jpeg`, 209,255 B)
+      - `logo.asset.json` -> `ameena-logo.webp` (`image/webp`, 100,490 B)
+      - `self-drive-car.asset.json` -> `ameena-self-drive-car.jpg` (`image/jpeg`, 70,187 B)
+      - `wedding-car.asset.json` -> `ameena-wedding-car.jpg` (`image/jpeg`, 91,464 B)
+      - `coach-bus.asset.json` -> `ameena-coach-bus.jpg` (`image/jpeg`, 118,524 B)
+      - `40-seater-bus.asset.json` -> `ameena-40-seater-bus.webp` (`image/webp`, 61,548 B)
+      - `traveller.asset.json` -> `ameena-traveller.webp` (`image/webp`, 59,874 B)
+      - `audi-luxury-u2014-mythos-black.asset.json` -> `ameena-audi-luxury-u2014-mythos-black.webp` (`image/webp`, 48,682 B)
+      - `bmw-luxury-u2014-alpine-white.asset.json` -> `ameena-bmw-luxury-u2014-alpine-white.webp` (`image/webp`, 38,796 B)
+      - `bmw-u2014-alpine-white.asset.json` -> `ameena-bmw-u2014-alpine-white.webp` (`image/webp`, 50,460 B)
+      - `hyundai-i20-u2014-polar-white.asset.json` -> `ameena-hyundai-i20-u2014-polar-white.webp` (`image/webp`, 43,592 B)
+      - `jaguar-xf-u2014-santorini-black.asset.json` -> `ameena-jaguar-xf-u2014-santorini-black.webp` (`image/webp`, 45,108 B)
+      - `jaguar-xjl-u2014-metallic-emerald-green.asset.json` -> `ameena-jaguar-xjl-u2014-metallic-emerald-green.webp` (`image/webp`, 45,594 B)
+      - `maruti-suzuki-baleno-u2014-nexa-blue.asset.json` -> `ameena-maruti-suzuki-baleno-u2014-nexa-blue.webp` (`image/webp`, 44,778 B)
+      - `maruti-suzuki-ertiga-u2014-splendid-silver.asset.json` -> `ameena-maruti-suzuki-ertiga-u2014-splendid-silver.webp` (`image/webp`, 52,440 B)
+      - `maruti-suzuki-fronx-u2014-arctic-white.asset.json` -> `ameena-maruti-suzuki-fronx-u2014-arctic-white.webp` (`image/webp`, 83,956 B)
+      - `maruti-suzuki-swift-u2014-fire-red.asset.json` -> `ameena-maruti-suzuki-swift-u2014-fire-red.webp` (`image/webp`, 66,334 B)
+      - `maruti-suzuki-xl6-u2014-grandeur-grey.asset.json` -> `ameena-maruti-suzuki-xl6-u2014-grandeur-grey.webp` (`image/webp`, 59,466 B)
+      - `range-rover-evoque-u2014-fuji-white.asset.json` -> `ameena-range-rover-evoque-u2014-fuji-white.webp` (`image/webp`, 62,276 B)
+      - `renault-triber-u2014-metal-mustard.asset.json` -> `ameena-renault-triber-u2014-metal-mustard.webp` (`image/webp`, 61,274 B)
+      - `toyota-fortuner-legender-u2014-dual-tone-white--black.asset.json` -> `ameena-toyota-fortuner-legender-u2014-dual-tone-white--black.webp` (`image/webp`, 55,722 B)
+      - `toyota-fortuner-u2014-white.asset.json` -> `ameena-toyota-fortuner-u2014-white.webp` (`image/webp`, 51,200 B)
+      - `toyota-innova-crysta-u2014-white-pearl-crystal-shin.asset.json` -> `ameena-toyota-innova-crysta-u2014-white-pearl-crystal-shin.webp` (`image/webp`, 68,152 B)
+      - `toyota-innova-u2014-white.asset.json` -> `ameena-toyota-innova-u2014-white.webp` (`image/webp`, 55,462 B)
+      - `harleydavidson.asset.json` -> `ameena-harleydavidson.webp` (`image/webp`, 106,360 B)
+      - `kawasakininjazx-10r.asset.json` -> `ameena-kawasakininjazx-10r.webp` (`image/webp`, 111,882 B)
+      - `kawasakiz800.asset.json` -> `ameena-kawasakiz800.webp` (`image/webp`, 121,694 B)
+      - `kawasakiz900.asset.json` -> `ameena-kawasakiz900.webp` (`image/webp`, 161,972 B)
+      - `ktmrc390.asset.json` -> `ameena-ktmrc390.webp` (`image/webp`, 120,412 B)
+      - `royalenfieldbullet350.asset.json` -> `ameena-royalenfieldbullet350.webp` (`image/webp`, 123,410 B)
+      - `royalenfieldgt650.asset.json` -> `ameena-royalenfieldgt650.webp` (`image/webp`, 104,914 B)
+      - `suzukigsx1300rhayabusa.asset.json` -> `ameena-suzukigsx1300rhayabusa.webp` (`image/webp`, 113,534 B)
+  - **Open blockers & Stage A1 readiness**:
+    1. **Blocker (P0 local assets)**: All 32 image binaries referenced by `src/assets/ameena/*.asset.json` are absent from the exported ZIP and return HTTP 404 locally. Owner must supply original/licensed image files (logo + vehicle/service photos) or authenticated export bytes before visual/asset verification in A1 can complete.
+    2. **Portability issue (`vite preview`)**: `bun run preview` fails locally (HTTP 500) due to Nitro `cloudflare-module` vs TanStack Start preview plugin mismatch (`bun run dev` and `bun run build` both work).
+    3. **Lint baseline**: `bun run lint` fails on Prettier formatting (248 errors) and 9 `react-refresh` warnings; decide before A1 whether to format and ignore `migration-tools/`.
+  - **Next action**: Owner to provide local image assets (or confirm fallback SVG pictograms for A1 visual pass) and approve proceeding to **Stage A1** (finish B2 Roadbook homepage & art direction).
+
+- 10 Dec 2026 — **Stage A1: Homepage Creative Development & Implementation (Roadbook)**
+  - **Scope**: Stage A1 only (local asset architecture, Roadbook graphic/motion system, Inter typography consolidation, 10-block responsive homepage, baseline nav/404/dock defect fixes, 7-viewport browser QC). Stopped before Stage A2 (`/fleet` full filter/detail/service routes).
+  - **Baseline checkpoint**: `55530eb` (`chore(a0): baseline checkpoint from Lovable B2 export`). Confirmed all 8 `check-export.mjs` DIFFs in A0 were solely a single trailing `\n` added during export (stripping trailing newline yields exact expected FNV-1a hashes for all 8 files).
+  - **Changed / added files**:
+    - `src/lib/ameena-assets.ts` (centralized typed local asset registry mapping all 32 `.asset.json` descriptors + brand/editorial slots to `/images/...` without `/__l5e/` dependencies)
+    - `src/components/ameena/roadbook-graphics.tsx` (`RoadbookBrandEmblem`, `RoadbookVehicleIllustration`, `RoadbookHeroStage`, `RoadbookLocalGraphic`, `AssetMedia` graceful `<img>` / fallback loader)
+    - `src/data/ameena-fleet.ts` (updated `image` paths to local `/images/fleet/...` via `FLEET_ASSETS`; all 35 exact IDs, specs, categories, descriptions, and features preserved; 0 pricing fields)
+    - `src/components/ameena/site-chrome.tsx` (aligned desktop `Fleet` link with nav buttons, switched off-page anchor jump from `window.location.assign` to TanStack Router `navigate` + reduced-motion-safe scroll, refined 3-column Phase 04 footer, carried enquiry dates in `MobileContactBar`)
+    - `src/components/ameena/journey-dock.tsx` (`44px+` inputs/selects, `16px` font, IST date validation on submit with `role="alert"` inline errors + `aria-invalid`/`aria-describedby`/focus management, `EnquiryProvider` hydration, dynamic return date field)
+    - `src/components/ameena/home-sections.tsx` (10-block Roadbook homepage: 5/7 Hero + stage, Journey Dock, asymmetric Service Index mosaic without opaque overlay occlusion, Featured Fleet 6 desktop / 4 mobile with filled `Request quote` + `Details`, New Malakpet local proof, 4-step dark Process rail with one-time IntersectionObserver trigger, native `<details>` FAQ, Closing CTA)
+    - `src/routes/__root.tsx` (consolidated Google Fonts to `Inter:opsz,wght@14..32,400..700`, fixed 404/Error recovery page contrast)
+    - `src/routes/index.tsx`, `src/routes/fleet.tsx` (metadata update; `fleet.tsx` cards & detail sheet switched to `AssetMedia` for zero broken images)
+    - `src/styles.css` (`@layer base` reset fix, Phase 04 tokens/scale, independent 7-breakpoint responsive layout, CSS-first motion & `prefers-reduced-motion`)
+    - `src/test/fleet-data.test.ts` (added local asset resolution + zero-`/__l5e/` test)
+    - `public/images/{brand,hero,fleet,services,editorial}/.gitkeep`, `project-brief/IMAGE_REQUIREMENTS.md`, `project-brief/A1_IMPLEMENTATION_REPORT.md`
+  - **Commands & real results**:
+    - `bunx tsc --noEmit`: **exit 0**.
+    - `bun run test` (`vitest run`): **exit 0** (3 files, 16/16 tests passed).
+    - `bunx eslint src/components/ameena src/data src/lib/ameena-assets.ts src/routes src/test/fleet-data.test.ts`: **exit 0** (0 errors, 0 warnings).
+    - Repo-wide `bun run lint` (`eslint .`): **exit 1** — 26 problems (17 pre-existing Prettier errors in `migration-tools/check-export.mjs`, `src/lib/enquiry-context.tsx`, `src/test/app-routing.test.tsx`, `src/test/enquiry-context.test.ts` + 9 `react-refresh/only-export-components` warnings).
+    - `bun run build` (`vite build`): **exit 0** (client, SSR, Nitro `cloudflare-module` in `.output/`).
+    - `.output/` scan: `Build output leaks: 0` (no pricing, no `.map` files, no `/__l5e/`, no secrets).
+  - **Browser QC (`http://localhost:8080/`, `project-brief/visuals/a1/`)**:
+    - Initial QC pass caught mobile header right-edge clipping at `390px`/`360px` and narrow `01 / SELF-DRIVE` artwork on mobile; fixed in `src/styles.css` and re-verified.
+    - Final verified checks across `1440×900`, `1280×800`, `1024×768`, `768×1024`, `390×844`, `360×800`, `320×800`: **0 console errors, 0 broken `<img>` tags, 0 horizontal overflow**, desktop nav aligned (`y = 18.5, h = 44`), mobile headers fit cleanly (`390` quote + menu, `<=375` menu only), Journey Dock dynamic return date + invalid-date alert + `/fleet?category=selfdrive` (10) verified, FAQ `<details>` toggle verified, `/fleet` 35 cards + detail dialog/`Escape` verified, `/does-not-exist-404` high-contrast `Go home` button verified.
+    - Screenshots saved under `project-brief/visuals/a1/` (`home-1440-{top,services,featured,lower,footer}.png`, `home-1280.png`, `home-1024.png`, `home-768.png`, `home-390-{top,services,featured,footer}.png`, `home-360.png`, `home-320.png`, `fleet-1440.png`, `not-found-404.png`).
+  - **Open blockers & next action**:
+    - Owner-supplied photography still pending (`project-brief/IMAGE_REQUIREMENTS.md`); Roadbook SVG placeholders are active until files are dropped into `public/images/`.
+    - `vite preview` fails locally (HTTP 500) due to Nitro `cloudflare-module` vs TanStack Start preview plugin mismatch; hosting adapter choice deferred per rules.
+    - **Next action**: Review Stage A1 screenshots & report, then proceed to **Stage A2** (fleet discovery & dedicated service/detail routes).
+
+## Stage A2 — Elite Fleet, Vehicle Details & Six Service Experiences (2026-12-11)
+- **Baseline commit**: `2ec3bc9` (`feat(a1): complete Roadbook homepage, local asset registry, and 7-width QC`). No remote pushes or deployments performed.
+- **Changed / added files**:
+  - `src/lib/ameena-services.ts` (canonical metadata, verified copy, planning points, service FAQs, related-service links, and category-to-slug routing for all 6 services)
+  - `src/lib/fleet-filters.ts` (URL query sanitization, category/search/type/fuel/transmission/seats filtering, sorting, pagination constants `9` / `+9`, related vehicle lookup, bike exclusion rules)
+  - `src/lib/enquiry-context.tsx` (extended non-PII `EnquiryProvider` with `vehicleId`, `vehicleName`, `intent`, `selectServiceContext`, `selectVehicleContext`, `clearDates`, and `buildEnquiryWhatsappUrl`)
+  - `src/lib/ameena-assets.ts` (added optional typed `gallery` array on `LocalAssetEntry` for future multi-angle vehicle photos without empty placeholders)
+  - `src/components/ameena/vehicle-card.tsx` (unified Roadbook `VehicleCard` with `"Request quote"` via `buildEnquiryWhatsappUrl`, `"Details"` linking to `/fleet/$vehicleId` with `fleetSearch` router state, and `default`/`featured`/`wide` variants)
+  - `src/components/ameena/vehicle-detail.tsx` (`VehicleDetailView` 7/5 layout, conditional multi-angle thumbnails only when `gallery.length > 1`, `corp-suv` 7-vs-5 seating confirmation caveat, carried `EnquiryProvider` dates, `IntersectionObserver` sticky contact bar coordination, `InvalidVehicleState` recovery card)
+  - `src/components/ameena/service-experiences.tsx` (`ServiceIndexPage` + six differentiated layouts: `SelfDriveServicePage`, `WeddingServicePage`, `AirportTransfersServicePage`, `CorporateServicePage`, `GroupTravelServicePage`, `MotorcyclesServicePage`)
+  - `src/routes/fleet/index.tsx`, `src/routes/fleet/$vehicleId.tsx`, deleted legacy `src/routes/fleet.tsx` (URL-synced catalogue, 9-initial + show-more pagination, mobile collapsible filter drawer, legacy `?vehicle=<id>` redirect)
+  - `src/routes/services/{index,self-drive,wedding,airport-transfers,corporate,group-travel,motorcycles}.tsx`, `src/routeTree.gen.ts`
+  - `src/components/ameena/home-sections.tsx`, `src/components/ameena/site-chrome.tsx` (wired homepage service tiles to `/services/*`, featured fleet `Details` links to `/fleet/$vehicleId`, header `Services` to `/services`, footer links to `/services/*`)
+  - `src/styles.css` (unified `.rb-vehicle-card` rules, removed legacy `.fleet-*` / `.fleet-sheet*` CSS, added responsive A2 styles for catalogue, vehicle detail, and all 6 service layouts, tightened narrow-viewport `h1` wrapping and `.brand` overflow)
+  - `src/test/{app-routing.test.tsx,enquiry-context.test.ts,fleet-filters.test.ts}` (expanded to 4 files / 24 tests)
+  - `project-brief/IMAGE_REQUIREMENTS.md`, `project-brief/A2_IMPLEMENTATION_REPORT.md`, `project-brief/visuals/a2/` (20 verified desktop & mobile screenshots)
+- **Commands & real results**:
+  - `bunx tsc --noEmit`: **exit 0**.
+  - `bun run test` (`vitest run`): **exit 0** (4 files, 24/24 tests passed: `fleet-data` 7, `fleet-filters` 5, `enquiry-context` 4, `app-routing` 8).
+  - `bunx eslint` across all 22 Stage A2 touched/created `.ts`/`.tsx`/`.css` files: **exit 0** (0 errors; 6 warnings: `react-refresh/only-export-components` in `vehicle-card.tsx` & `enquiry-context.tsx` + CSS ignored).
+  - `bun run build` (`vite build`): **exit 0** (client, SSR, Nitro `cloudflare-module` in `.output/`).
+  - Confidentiality scan on `.output/`: **exit 0** (`ZERO_LEAKS_FOUND` — 0 matches for `__l5e`, `lovable.app`, sample rates, or unit rate words).
+- **Browser QC & visual critique (`http://localhost:8080/`, `project-brief/visuals/a2/`)**:
+  - Verified homepage -> `/services/*` tiles, homepage Journey Dock -> `/fleet?category=selfdrive` with `.rb-enquiry-context-bar` carried dates, and Featured `Details` -> `/fleet/$vehicleId`.
+  - Verified `/fleet`: initial `"35 catalogue listings · showing 9"` + `"Show more vehicles"` (`9 -> 18 -> 27 -> 35`), search `"Swift"` (1) & empty `"zzznomatch"` -> `"Clear filters"`, `Bikes 8` hiding seat select and capacity sort options, filtered return (`/fleet?category=selfdrive` -> `/fleet/sd-swift` -> `Back to fleet`), legacy `?category=selfdrive&vehicle=sd-swift` redirect, and mobile `390×844` collapsible `"Filters"` drawer.
+  - Verified all 35 live vehicle `/fleet/$vehicleId` HTTP `200` routes, detailed checks on `sd-swift`, `wedding-jaguar-xjl`, `bus-40`, `bike-bullet`, `corp-suv` (`corp-suv` `.rb-detail-caveat` rendered; 0 empty `.rb-detail-thumb` elements), and `/fleet/does-not-exist` recovery UI.
+  - Verified `/services` + all 6 `/services/*` interactive controls (`Self-Drive` segments, `Airport` pickup/drop CTA + URL update, `Corporate` schedule toggle, `Motorcycles` Cruiser/Sport tabs, `Group Travel` capacity scale).
+  - Visual critique initially caught mid-word `h1` wrapping (`coordinatio\nn.`) in `/services/airport-transfers` and missing `overflow: hidden` on `.brand`; fixed `src/styles.css` (`overflow-wrap: break-word`, `< 375px` `h1 { font-size: 27px }`, `.brand` clipping), rebuilt, and re-verified zero mid-word break & zero overlap across `1440×900`, `1280×800`, `1024×768`, `768×1024`, `390×844`, `360×800`, and `320×800`.
+  - Zero console errors, zero failed requests, zero broken `<img>` tags (all placeholders cleanly active), zero horizontal overflow (`exceedsViewport: false`), zero pricing strings.
+- **Open blockers & next action**:
+  - Owner-supplied photography still pending (`project-brief/IMAGE_REQUIREMENTS.md`).
+  - `prefers-reduced-motion: reduce` could not be runtime-emulated in the built-in webview (`page.emulateMedia()` unsupported); CSS media query verified in `src/styles.css`.
+  - `vite preview` local preview adapter incompatibility (`cloudflare-module`) remains unchanged and deferred per hosting rule.
+  - **Next action**: Review Stage A2 screenshots & report, then proceed to **Stage A3** (unified 2-step `/enquiry` quotation workflow).
+
+## Stage A3 — Intelligent Quotation, Customer Experience & Conversion Engine (2026-12-11)
+- **Baseline commit**: `3334eb6` (`feat(a2): implement fleet catalogue, 35 vehicle pages, and six service experiences`). No remote pushes or deployments performed.
+- **Changed / added files**:
+  - `src/lib/enquiry-schema.ts` (typed per-service `EnquiryDraft`, `reconcileCategorySwitch`, `Asia/Kolkata` calendar & same-day/current-time validation, plain-language summary items, `formatEnquiryMessage`, `buildWhatsappHrefFromDraft`)
+  - `src/lib/enquiry-context.tsx` (refactored `EnquiryProvider` to a single atomic `useReducer` managing `draft`, `step`, `intent`, `reconcileNotice`, airport direction, and corporate schedule across routes without `setState`-during-render warnings)
+  - `src/components/ameena/enquiry-experience.tsx` (`EnquiryExperience` two-stage consultation flow: Step 1 service-specific requirements with accessible inline/summary errors & focus routing; Step 2 review with summary-first mobile layout, WhatsApp href/same-tab fallback, clipboard copy status, telephone fallback, and edit/return state retention)
+  - `src/routes/enquiry.tsx` + regenerated `src/routeTree.gen.ts` (`/enquiry` route with sanitized `?vehicle`, `?service`, `?intent` entry modes and `noindex` head metadata)
+  - `src/components/ameena/site-chrome.tsx`, `src/components/ameena/home-sections.tsx`, `src/components/ameena/vehicle-card.tsx`, `src/components/ameena/vehicle-detail.tsx`, `src/routes/fleet/index.tsx`, `src/components/ameena/service-experiences.tsx` (unified every quote & `"Help me choose"` action into `/enquiry` while preserving active vehicle/service/dates/toggles and suppressing `MobileContactBar` on `/enquiry`)
+  - `src/styles.css` (responsive 320px–1440px styles for `/enquiry`, 7/5 desktop sticky summary, mobile Step-2 summary-first order, CSS route connector dot, `padding-bottom` suppression when `MobileContactBar` hidden)
+  - `src/test/{app-routing.test.tsx,enquiry-schema.test.ts,enquiry-render.test.tsx}` (expanded to 6 files / 34 tests including `<StrictMode>` render & console hygiene assertions)
+  - `project-brief/{ENQUIRY_TEST_MATRIX.md,A3_IMPLEMENTATION_REPORT.md,IMAGE_REQUIREMENTS.md}`, `project-brief/visuals/a3/` (11 verified desktop/tablet/mobile screenshots)
+- **Commands & real results**:
+  - `bunx tsc --noEmit`: **exit 0**.
+  - `bun run test` (`vitest run`): **exit 0** (6 files, 34/34 tests passed: `fleet-data` 7, `fleet-filters` 5, `enquiry-schema` 6, `enquiry-context` 4, `enquiry-render` 3 StrictMode tests, `app-routing` 9).
+  - `bunx eslint` across all 14 touched Stage A3 `.ts`/`.tsx`/`.css` files: **exit 0** (0 errors; 6 pre-existing/Fast-Refresh & CSS-ignore warnings).
+  - `bun run build` (`vite build`): **exit 0** (client, SSR, Nitro `cloudflare-module` in `.output/`).
+  - Confidentiality scan on `.output/`: **exit 0** (`ZERO_LEAKS_FOUND`).
+- **Browser QC & visual critique (`http://localhost:8080/`, `project-brief/visuals/a3/`)**:
+  - Initial Chromium QA verified all 3 entry modes, invalid ID (`?vehicle=invalid-id-999`) recovery, all 6 domain flows, date/time/same-day validation focus, Step 2 message formatting/WhatsApp URI (`919392554899` inspected without clicking)/clipboard copy/`Edit requirements`, `MobileContactBar` hidden on `/enquiry`, keyboard `Tab` flow, zero broken images, zero pricing leaks, and `0` horizontal overflow across `1440×900`, `1280×800`, `1024×768`, `768×1024`, `390×844`, `360×800`, and `320×800`.
+  - Caught two issues during QA + visual inspection: (1) React dev console `setState-in-render` warning during initial URL hydration and (2) horizontally stretched `<svg>` oval dot in `.rb-enq-progress`. Fixed both (`useReducer` in `EnquiryProvider`, `useEffect` live validation in `EnquiryExperience`, CSS `::after` circular route dot in `src/styles.css`) and confirmed 0 `console.error` calls in StrictMode `enquiry-render.test.tsx`.
+- **Open blockers & next action**:
+  - Live Chromium visual re-capture after the reducer/connector-dot fix hit `RESOURCE_EXHAUSTED (429)` on `browser` (`flash`); awaits user decision on retrying browser verification vs proceeding directly to Stage A4.
+  - Owner photography remains pending (`project-brief/IMAGE_REQUIREMENTS.md`).
+  - **Next action**: Review Stage A3 report & visuals (`project-brief/A3_IMPLEMENTATION_REPORT.md`), optionally re-run Chromium post-fix screenshot check once quota resets, then proceed to **Stage A4**.
+
+## Stage A4 — Elite Creative Refinement, Technical SEO, Node SSR Portability & Independent QA (2026-12-11)
+- **Baseline commit**: `37d0735` (`feat(a3): implement /enquiry quotation engine, service validation, and unified CTAs`). No remote pushes or deployments performed.
+- **Pass #1 & Pass #2 code changes**:
+  - `src/lib/seo.ts` + `src/routes/{index,enquiry,fleet/index,fleet/$vehicleId,services/index,services/self-drive,services/wedding,services/airport-transfers,services/corporate,services/group-travel,services/motorcycles}.tsx`: centralized Open Graph / Twitter Card metadata, optional `VITE_SITE_URL` canonical/`og:url`, `AutoRental` Schema.org JSON-LD on `/`, and `noindex, nofollow` on `/enquiry` and invalid vehicle pages.
+  - `public/robots.txt`: added Stage A5 `Sitemap:` and `noindex` coordination notes while preserving `Allow: /`.
+  - `scripts/preview-node.mjs` + `package.json` (`preview:node`): portable local Node SSR verification script using `NITRO_PRESET=node-server` without modifying `vite.config.ts`'s default `cloudflare-module` adapter.
+  - `src/components/ameena/roadbook-graphics.tsx`: adjusted hero dashed road and vehicle vertical offsets for cleaner `320px` caption separation.
+  - `src/styles.css`: added `--rb-signal` dark-surface `:focus-visible` outlines, aligned `.rb-dock-label` baseline wraps, scaled `.rb-vehicle-card h2/h3` to `24px` at `>=1280px`, compacted `/fleet` above-the-fold pagehead/controls + `16:9` catalogue wells, and centered `.rb-process-step` directional chevron.
+  - `src/routes/fleet/index.tsx` & `src/components/ameena/enquiry-experience.tsx` (Pass #2): shortened verbose placeholders so `320px`/`390px` inputs do not clip, hid redundant toolbar `"Clear filters"` during `0`-result empty state, and set `<Check strokeWidth={2.5} />` on Step 2 done badge.
+  - `src/test/seo.test.ts`: added 4 unit tests covering SEO meta, `noindex`, rate-free `AutoRental` JSON-LD, and unique service meta tags.
+- **Commands & real verification results (after final edits)**:
+  - `bunx prettier --write` across all touched/new files: **exit 0**.
+  - `bunx tsc --noEmit`: **exit 0**.
+  - `bun run test` (`vitest run`): **exit 0** (**7 files / 38 tests passed**).
+  - `bunx eslint` across all 14 touched/new script/TS/TSX files: **exit 0** (`0` errors).
+  - `bun run build` (`vite build`): **exit 0** (`cloudflare-module` `.output/`; `index-*.js` `265.92 kB` / `83.28 kB` gzip; `0` source maps).
+  - `NITRO_PRESET=node-server bun run build` + HTTP SSR check on `127.0.0.1:4174`: verified HTTP `200` SSR responses on `/`, `/fleet`, `/fleet/sd-swift`, `/fleet/does-not-exist` (`noindex`), `/services/wedding`, `/enquiry` (`noindex`), `/robots.txt` (before restoring default `bun run build`).
+  - Strict source & `.output/` pricing/secret scan: **0 leaks** (only test regex assertions match filter terms).
+  - Live Chromium QA (`http://127.0.0.1:8080/`, `project-brief/visuals/a4/` — 22 PNGs): verified `0` console errors and `0` horizontal overflow across `1920×1080`, `1440×900`, `1280×800`, `1024×768`, `768×1024`, `430×932`, `390×844`, `360×800`, and `320×800`, plus Pass #2 visual verification.
+- **Deliverables created/updated**: `project-brief/{A4_CREATIVE_AUDIT.md,A4_QA_REPORT.md,RELEASE_READINESS.md,IMAGE_REQUIREMENTS.md,ENQUIRY_TEST_MATRIX.md,DEVELOPMENT_LOG.md}`, `project-brief/visuals/a4/`.
+- **Open blockers & next action**:
+  - Owner-supplied automotive & brand photography (`public/images/*`) remains pending (`0` real photos supplied); site is held at the pre-release gate.
+  - Verified production domain (`VITE_SITE_URL`), final hosting preset, `sitemap.xml`, and real-photo Lighthouse telemetry await Stage A5.
+  - **Next action**: Supply approved brand/fleet photography (`project-brief/IMAGE_REQUIREMENTS.md`), confirm Stage A5 deployment host & domain, and proceed to **Stage A5** integration & final launch verification.
+
+## Stage A5 — Production Engineering, Security, Sitemap, Hosting Readiness & Final Gate (2026-12-11)
+- **Baseline commit**: `271a3bd` (`feat(a4): refine creative UI, technical SEO, Node SSR preview, and Stage A4 QA`). No remote pushes, DNS changes, or deployments performed.
+- **Changed / added files**:
+  - `vite.config.ts` & `src/routes/__root.tsx`: replaced `@lovable.dev/vite-tanstack-config` wrapper and `reportLovableError` runtime call with direct Vite 8 + `@tailwindcss/vite` + `@tanstack/react-start/plugin/vite` + `nitro/vite` (`cloudflare-module` default preset) + `@vitejs/plugin-react` + native `resolve.tsconfigPaths: true` and standard `console.error`.
+  - `package.json`: fixed `"preview"` script from incompatible `vite preview` (HTTP 500 `ERR_MODULE_NOT_FOUND dist/server/server.js`) to `"node scripts/preview-node.mjs"`.
+  - `eslint.config.js`: added `"migration-tools"` to `ignores` so repo-wide `bun run lint` (`eslint .`) exits `0` without altering `migration-tools/check-export.mjs`.
+  - `src/lib/seo.ts`, `src/server.ts`, `public/_headers`, `src/test/seo.test.ts`: implemented dynamic `/sitemap.xml` (`44` indexable URLs excluding `/enquiry`), configurable `SITE_URL` / `VITE_SITE_URL` origin, production HTTP security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP`, `X-DNS-Prefetch-Control`), HTTP `X-Robots-Tag: noindex, nofollow` on `/enquiry`, and immutable `/assets/*` caching.
+  - Deliverables: `project-brief/{A5_PRODUCTION_REPORT,RELEASE_READINESS,HOSTING_GUIDE,DEPLOYMENT_CHECKLIST,MAINTENANCE_GUIDE,SECURITY_AND_PRIVACY_REPORT,SEO_REPORT,PERFORMANCE_REPORT}.md` + 6 production-rendered captures in `project-brief/visuals/a5/`.
+- **Commands & real results (after final edits)**:
+  - `bunx tsc --noEmit`: **exit 0**.
+  - `bun run lint` (`eslint .`): **exit 0** (`0` errors; `11` pre-existing Fast Refresh warnings).
+  - `bun run test` (`vitest run`): **exit 0** (**7 files / 39 tests passed**).
+  - `bun run build`: **exit 0** (`cloudflare-module` `.output/`; `0` source maps).
+  - `NITRO_PRESET=node-server bun run build` -> `node .output/server/index.mjs` (`http://127.0.0.1:4174/`): verified HTTP `200` SSR HTML + security headers across `/`, `/fleet`, `/fleet/sd-swift`, `/fleet/does-not-exist`, `/services/wedding`, `/enquiry` (`X-Robots-Tag: noindex, nofollow`), `/sitemap.xml` (`44` URLs), `/robots.txt`, and HTTP `404` on `/missing-route-404`.
+  - Production Chromium QA (`http://127.0.0.1:4174/`): verified `0` console errors, `0` CSP violations, `Inter` font + hydration HTTP `200`, `0px` overflow (`1440×900`, `390×844`, `320×800`), `/fleet` filters/reset, and `/enquiry` Step 1 -> Step 2 Review -> Copy -> Edit preservation.
+  - Strict confidentiality scan on `.output/`: `ZERO_BRIEF_OR_SOURCEMAP_IN_OUTPUT`, `ZERO_LEAKS_FOUND_IN_OUTPUT`.
+  - `bun audit`: 5 dev/build-only advisories (`cross-spawn`, `minimatch`, `ws`); zero runtime exposure.
+- **Open blockers & next action (P0 Release Gate)**:
+  - **P0**: Owner-supplied photographs (`public/images/*`) remain pending (`0` files).
+  - **P0**: Production domain (`VITE_SITE_URL`) and target hosting platform (`Cloudflare Workers` recommended) await owner approval.
+  - **Next action**: Supply photography per `project-brief/IMAGE_REQUIREMENTS.md`, set `VITE_SITE_URL`, and execute `project-brief/DEPLOYMENT_CHECKLIST.md` on the approved host.
+
+## Post-A5 — Self-Drive & Shared Fleet WebP Image Integration (2026-12-11)
+- **Baseline commit**: `3310502`.
+- **Assets integrated (`10` unique `1920 × 1200` WebP photos)**:
+  - Shifted from `incoming images/cars/` -> `public/images/fleet/` (`hyundai-i20-polar-white.webp`, `maruti-baleno-nexa-blue.webp`, `maruti-ertiga-splendid-silver.webp`, `maruti-fronx-arctic-white.webp`, `maruti-swift-fire-red.webp`, `maruti-xl6-grandeur-grey.webp`, `renault-triber-metal-mustard.webp`, `toyota-fortuner-white.webp`, `toyota-innova-crysta-white.webp`, `toyota-innova-white.webp`) and copied `maruti-swift-fire-red.webp` -> `public/images/services/service-selfdrive.webp`.
+  - Left 5 byte-identical `(1).webp` copies in `incoming images/cars/` untouched.
+- **Code updates**:
+  - `src/lib/ameena-assets.ts`: enabled `available: true`, `width: 1920`, `height: 1200`, `fit: "cover"` for `SERVICE_ASSETS.selfdrive` and the 10 matching `FLEET_ASSETS` entries (powering 13/35 fleet listings, homepage Self-Drive tile + 3 featured cards, `/services/self-drive`, and `/enquiry`).
+  - `src/styles.css`: removed inner placeholder padding on `.rb-vehicle-photo` and `.rb-detail-photo` when an actual `<img>` is rendered (`:has(> .rb-vehicle-img)` / `:has(> .rb-detail-img)`) and added translucent paper pills behind `.rb-photo-caption`.
+- **Verification**: `bunx tsc --noEmit` (exit `0`), `bun run lint` (exit `0`), `bun run test` (`39/39` passed), `NITRO_PRESET=node-server bun run build` (exit `0`), and live Chromium verification on `http://127.0.0.1:4173/` (`0` console errors, `0` broken images).
+
+Append each milestone: date, scope, baseline/commit, changed files, commands and real results, screenshot paths, significant defects, decisions/assumptions, open blockers, next action. Never log commercial rates or private customer data.

@@ -1,0 +1,55 @@
+{
+  "source": "code-archive",
+  "application": "Ameena Travels",
+  "capabilities": [
+    {
+      "capability": "Application code and routes",
+      "source": "React/Vite archive with / and /fleet",
+      "outcome": "Migrate to TanStack Start routes",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "Visual assets",
+      "source": "Bundled vehicle, logo, and service images",
+      "outcome": "Preserve in the imported experience",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "Contact and booking",
+      "source": "Telephone, email, maps, and WhatsApp links",
+      "outcome": "Preserve external contact actions",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "Database and records",
+      "source": "No schema, database integration, or record export detected",
+      "outcome": "No database migration required",
+      "status": "not_applicable",
+      "next_action": "None."
+    },
+    {
+      "capability": "Authentication and authorization",
+      "source": "No auth implementation detected",
+      "outcome": "No user migration required",
+      "status": "not_applicable",
+      "next_action": "None."
+    },
+    {
+      "capability": "External providers and public endpoints",
+      "source": "WhatsApp, Google Maps embed, mail and telephone links",
+      "outcome": "Preserve compatible integrations",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "Verification and cutover",
+      "source": "Uploaded code archive",
+      "outcome": "Verify pages and key user actions in preview",
+      "status": "verified",
+      "next_action": "Previewed homepage, fleet navigation, Hayabusa search, mobile menu, and imported asset delivery."
+    }
+  ]
+}
