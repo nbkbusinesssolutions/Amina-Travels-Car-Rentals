@@ -1,3 +1,4 @@
+import { buildAssetSrcSet } from "@/components/ameena/roadbook-graphics";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -68,6 +69,17 @@ describe("Public fleet data (Phase 05 Batch B1 sanitation)", () => {
       expect(vehicle.seats).toBeGreaterThan(0);
       expect(vehicle.transmission).toBeTruthy();
       expect(vehicle.description).toBeTruthy();
+    }
+  });
+
+  it("ships every fleet master and responsive image candidate", () => {
+    for (const vehicle of vehicles) {
+      const asset = resolveFleetAsset(vehicle.image, vehicle.type, vehicle.category);
+      expect(publicFile(asset.localPath), asset.localPath).toBe(true);
+      for (const candidate of buildAssetSrcSet(asset).split(", ")) {
+        const path = candidate.split(" ")[0]!;
+        expect(publicFile(path), path).toBe(true);
+      }
     }
   });
 

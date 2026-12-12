@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { MobileContactBar, SiteFooter, SiteHeader } from "@/components/ameena/site-chrome";
 import { InvalidVehicleState, VehicleDetailView } from "@/components/ameena/vehicle-detail";
 import { vehicles } from "@/data/ameena-fleet";
@@ -6,6 +6,10 @@ import { getServiceByCategory } from "@/lib/ameena-services";
 import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/fleet/$vehicleId")({
+  loader: ({ params }) => {
+    if (!vehicles.some((vehicle) => vehicle.id === params.vehicleId)) throw notFound();
+  },
+  notFoundComponent: VehicleDetailRoute,
   head: ({ params }) => {
     const vehicle = vehicles.find((v) => v.id === params.vehicleId);
     if (!vehicle) {

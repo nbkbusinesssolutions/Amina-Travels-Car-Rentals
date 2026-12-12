@@ -5,8 +5,6 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
-const isStaticDrop = process.env["STATIC_DROP"] === "1";
-
 export default defineConfig(({ command }) => ({
   css: {
     transformer: "lightningcss",
@@ -32,27 +30,8 @@ export default defineConfig(({ command }) => ({
           specifiers: ["server-only"],
         },
       },
-      ...(isStaticDrop
-        ? {
-            spa: {
-              enabled: true,
-            },
-            prerender: {
-              enabled: true,
-              crawlLinks: true,
-              autoSubfolderIndex: true,
-              failOnError: false,
-            },
-          }
-        : {}),
     }),
-    ...(command === "build" && !isStaticDrop
-      ? [
-          nitro({
-            defaultPreset: "cloudflare-module",
-          }),
-        ]
-      : []),
+    ...(command === "build" ? [nitro({ defaultPreset: "cloudflare-module" })] : []),
     viteReact(),
   ],
 }));

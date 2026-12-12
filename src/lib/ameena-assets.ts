@@ -254,7 +254,7 @@ export const FLEET_ASSETS: Record<FleetAssetKey, LocalAssetEntry> = {
     fit: "contain",
   },
   "kawasaki-ninja-zx10r": {
-    localPath: "/images/fleet/kawasaki-ninja-zx10r.png",
+    localPath: "/images/fleet/kawasaki-ninja-zx10r.webp",
     available: true,
     descriptorPath: "src/assets/ameena/kawasakininjazx-10r.asset.json",
     originalFilename: "ameena-kawasakininjazx-10r.webp",
@@ -265,7 +265,7 @@ export const FLEET_ASSETS: Record<FleetAssetKey, LocalAssetEntry> = {
     fit: "contain",
   },
   "kawasaki-z800": {
-    localPath: "/images/fleet/kawasaki-z800.png",
+    localPath: "/images/fleet/kawasaki-z800.webp",
     available: true,
     descriptorPath: "src/assets/ameena/kawasakiz800.asset.json",
     originalFilename: "ameena-kawasakiz800.webp",
@@ -276,7 +276,7 @@ export const FLEET_ASSETS: Record<FleetAssetKey, LocalAssetEntry> = {
     fit: "contain",
   },
   "kawasaki-z900": {
-    localPath: "/images/fleet/kawasaki-z900.png",
+    localPath: "/images/fleet/kawasaki-z900.webp",
     available: true,
     descriptorPath: "src/assets/ameena/kawasakiz900.asset.json",
     originalFilename: "ameena-kawasakiz900.webp",
@@ -287,7 +287,7 @@ export const FLEET_ASSETS: Record<FleetAssetKey, LocalAssetEntry> = {
     fit: "contain",
   },
   "ktm-rc390": {
-    localPath: "/images/fleet/ktm-rc390.png",
+    localPath: "/images/fleet/ktm-rc390.webp",
     available: true,
     descriptorPath: "src/assets/ameena/ktmrc390.asset.json",
     originalFilename: "ameena-ktmrc390.webp",
@@ -353,7 +353,7 @@ export const FLEET_ASSETS: Record<FleetAssetKey, LocalAssetEntry> = {
     fit: "contain",
   },
   "range-rover-evoque-fuji-white": {
-    localPath: "/images/fleet/range-rover-evoque-fuji-white.png",
+    localPath: "/images/fleet/range-rover-evoque-fuji-white.webp",
     available: true,
     descriptorPath: "src/assets/ameena/range-rover-evoque-u2014-fuji-white.asset.json",
     originalFilename: "ameena-range-rover-evoque-u2014-fuji-white.webp",
@@ -408,7 +408,7 @@ export const FLEET_ASSETS: Record<FleetAssetKey, LocalAssetEntry> = {
     fit: "contain",
   },
   "toyota-fortuner-legender-dual-tone": {
-    localPath: "/images/fleet/toyota-fortuner-legender-dual-tone.png",
+    localPath: "/images/fleet/toyota-fortuner-legender-dual-tone.webp",
     available: true,
     descriptorPath:
       "src/assets/ameena/toyota-fortuner-legender-u2014-dual-tone-white--black.asset.json",
