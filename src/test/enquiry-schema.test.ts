@@ -13,6 +13,26 @@ import {
 const FIXED_NOW = new Date("2026-12-15T06:00:00Z");
 
 describe("Stage A3 enquiry schema, validation & formatter", () => {
+  it.each(["", "selfdrive", "wedding", "airport", "corporate", "bus", "bike"] as const)(
+    "accepts empty details for '%s' without inventing preferences",
+    (category) => {
+      const draft = createEmptyEnquiryDraft({ category });
+      expect(validateEnquiryDraft(draft, FIXED_NOW).valid).toBe(true);
+      const message = formatEnquiryMessage(draft);
+      expect(message).not.toMatch(/Vehicle:|Direction:|Schedule:|date:|time:|Passengers:/i);
+      if (category) expect(message).toContain("Service:");
+      else expect(message).not.toContain("Service:");
+    },
+  );
+  it("accepts partial dates and checks only supplied values", () => {
+    const draft = createEmptyEnquiryDraft({ category: "bus" });
+    draft.returnDate = "2026-12-20";
+    expect(validateEnquiryDraft(draft, FIXED_NOW).valid).toBe(true);
+    draft.travelDate = draft.returnDate;
+    expect(validateEnquiryDraft(draft, FIXED_NOW).valid).toBe(true);
+    draft.bus.passengers = "2.5";
+    expect(validateEnquiryDraft(draft, FIXED_NOW).valid).toBe(false);
+  });
   it("validates real calendar dates and rejects impossible or past IST dates", () => {
     expect(isValidIsoDate("2026-02-28")).toBe(true);
     expect(isValidIsoDate("2026-02-30")).toBe(false);

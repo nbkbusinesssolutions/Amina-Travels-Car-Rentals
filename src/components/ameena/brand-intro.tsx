@@ -1,3 +1,4 @@
+import { BrandIdentity } from "./campaign";
 import { useEffect, useState } from "react";
 
 const INTRO_KEY = "rb-intro-seen";
@@ -51,8 +52,7 @@ export function BrandIntro() {
   return (
     <div className="rb-intro" aria-hidden="true">
       <div className="rb-intro-inner">
-        <span className="rb-intro-word">Ameena Travels</span>
-        <span className="rb-intro-sub">Hyderabad · Vehicle rentals</span>
+        <BrandIdentity />
         <svg
           className="rb-intro-route"
           viewBox="0 0 260 26"
@@ -67,11 +67,12 @@ export function BrandIntro() {
             stroke="#E8B75B"
             strokeWidth="2"
             strokeLinecap="round"
-            strokeDasharray="7 7"
+            pathLength="1"
+            strokeDasharray="1"
             className="rb-intro-road"
           />
           <circle cx="3" cy="19" r="3" fill="#F6F3EB" />
-          <circle cx="214" cy="9" r="3.4" fill="#E8B75B" />
+          <circle cx="256" cy="9" r="3.4" fill="#E8B75B" />
         </svg>
       </div>
     </div>

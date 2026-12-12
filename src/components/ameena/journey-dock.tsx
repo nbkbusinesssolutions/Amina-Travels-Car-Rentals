@@ -8,7 +8,7 @@ const journeyTypes = categories.filter(
   (item): item is typeof item & { id: Exclude<Category, "all"> } => item.id !== "all",
 );
 
-const RETURN_ELIGIBLE: ReadonlyArray<string> = ["", "selfdrive", "bike"];
+const RETURN_ELIGIBLE: ReadonlyArray<string> = ["", "selfdrive", "bike", "bus"];
 
 /**
  * Journey dock (Stage A1 Roadbook): the homepage's structured enquiry entry.
@@ -42,6 +42,11 @@ export function JourneyDock() {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    for (const field of [travelRef.current, returnRef.current])
+      if (field?.validity.badInput) {
+        field.reportValidity();
+        return;
+      }
     const today = istToday();
 
     if (travelDate && travelDate < today) {
@@ -86,7 +91,7 @@ export function JourneyDock() {
           <label className="rb-dock-field">
             <span className="rb-dock-label">
               <Car size={15} aria-hidden="true" />
-              Journey type
+              Service <em>(optional)</em>
             </span>
             <select
               value={category}
@@ -94,7 +99,7 @@ export function JourneyDock() {
                 handleCategoryChange(event.target.value as Exclude<Category, "all"> | "")
               }
             >
-              <option value="">Choose a service</option>
+              <option value="">All services</option>
               {journeyTypes.map((type) => (
                 <option key={type.id} value={type.id}>
                   {type.name}
@@ -154,7 +159,7 @@ export function JourneyDock() {
           </p>
         )}
         <p className="rb-dock-helper">
-          Dates help prepare your enquiry; they do not check or reserve availability.
+          Skip any field. Dates help us quote and don’t reserve a vehicle.
         </p>
       </div>
     </section>

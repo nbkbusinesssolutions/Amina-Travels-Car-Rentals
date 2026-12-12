@@ -1,16 +1,11 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, Menu, MessageCircle, Phone, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AssetMedia, RoadbookBrandEmblem } from "@/components/ameena/roadbook-graphics";
-import { BRAND_ASSETS } from "@/lib/ameena-assets";
+import { BrandIdentity, WhatsAppIcon } from "./campaign";
 import { getServiceBySlug, SERVICES, type ServiceCategory } from "@/lib/ameena-services";
-import { EMAIL, EMAIL_HREF, MAP_LINK, PHONE_DISPLAY, PHONE_TEL, whatsappLink } from "@/lib/ameena";
-import { enquiryDateLines, useEnquiry, type Enquiry } from "@/lib/enquiry-context";
-import { getVehicleById } from "@/lib/enquiry-schema";
-
-const baseRequestMessage =
-  "Hello Ameena Travels, I would like a rental quotation. Please share the next steps.";
-
+import { EMAIL, EMAIL_HREF, PHONE_DISPLAY, PHONE_TEL } from "@/lib/ameena";
+import { useEnquiry, type Enquiry } from "@/lib/enquiry-context";
+import { getVehicleById, buildWhatsappHrefFromDraft } from "@/lib/enquiry-schema";
 const homeAnchors = [
   { label: "How it works", anchor: "how-it-works" },
   { label: "Contact", anchor: "contact" },
@@ -37,29 +32,12 @@ function resolveChromeEnquirySearch(pathname: string, enquiry: Enquiry): ChromeE
   return {};
 }
 
-function BrandIdentity({ onDark = false }: { onDark?: boolean }) {
-  return (
-    <>
-      <AssetMedia
-        asset={BRAND_ASSETS.logo}
-        priority
-        className="rb-brand-logo-img"
-        fallback={<RoadbookBrandEmblem />}
-      />
-      <span className={`brand-copy ${onDark ? "brand-copy-dark" : ""}`}>
-        <strong>Ameena Travels</strong>
-        <em>Hyderabad</em>
-      </span>
-    </>
-  );
-}
-
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { enquiry, setStep } = useEnquiry();
+  const { draft, enquiry, setStep } = useEnquiry();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -144,7 +122,7 @@ export function SiteHeader() {
             aria-current={isFleetActive ? "page" : undefined}
             className={isFleetActive ? "nav-active" : undefined}
           >
-            Fleet
+            Vehicles
           </Link>
           <Link
             to="/services"
@@ -160,19 +138,31 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="header-actions">
-          <a className="call-link" href={PHONE_TEL}>
+          <a className="call-link" aria-label={"Call " + PHONE_DISPLAY} href={PHONE_TEL}>
             <Phone size={15} aria-hidden="true" />
             <span>{PHONE_DISPLAY}</span>
           </a>
-          <Link
-            className="button button-primary header-quote-btn"
-            to="/enquiry"
-            search={enquirySearch}
-            aria-current={isEnquiryActive ? "page" : undefined}
-            onClick={() => setStep(1)}
-          >
-            Request a quote <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
+          {location.pathname === "/" ? (
+            <a
+              className="button campaign-chat header-quote-btn"
+              href={buildWhatsappHrefFromDraft(draft)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppIcon />
+              WhatsApp
+            </a>
+          ) : (
+            <Link
+              className="button button-primary header-quote-btn"
+              to="/enquiry"
+              search={enquirySearch}
+              aria-current={isEnquiryActive ? "page" : undefined}
+              onClick={() => setStep(1)}
+            >
+              Request a quote <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          )}
           <button
             ref={menuButtonRef}
             className="menu-toggle"
@@ -227,71 +217,53 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  const location = useLocation();
-  const { enquiry, setStep } = useEnquiry();
-  const dates = enquiryDateLines(enquiry);
-  const directWhatsappHref = whatsappLink(`${baseRequestMessage}${dates ? `\n${dates}` : ""}`);
-  const enquirySearch = resolveChromeEnquirySearch(location.pathname, enquiry);
-
+  const { draft, setStep } = useEnquiry();
   return (
-    <footer className="site-footer">
-      <div className="rb-container footer-grid">
-        <div className="footer-brand-col">
-          <Link to="/" className="brand" aria-label="Ameena Travels home">
-            <BrandIdentity onDark />
-          </Link>
-          <p>
-            Vehicle rental enquiries for weddings, self-drive plans, group travel, airport journeys,
-            corporate travel, and motorcycles in Hyderabad.
-          </p>
-          <div className="footer-direct-links">
-            <a href={directWhatsappHref} target="_blank" rel="noreferrer">
-              WhatsApp: {PHONE_DISPLAY}
-            </a>
-            <a href={PHONE_TEL}>Call: {PHONE_DISPLAY}</a>
-          </div>
-        </div>
-        <div>
-          <h2>Explore services</h2>
-          <div className="footer-links">
-            {SERVICES.map((service) => (
-              <Link key={service.slug} to={service.path}>
-                {service.shortTitle}
-              </Link>
-            ))}
+    <footer className="campaign-footer">
+      <div className="rb-container">
+        <div className="campaign-columns">
+          <div>
+            <Link to="/">
+              <BrandIdentity />
+            </Link>
+            <p>Local car, bike and bus rentals in Hyderabad.</p>
             <Link to="/fleet" search={{}}>
-              Browse all vehicles
+              All vehicles
+            </Link>{" "}
+            ·{" "}
+            <Link to="/enquiry" search={{}} onClick={() => setStep(1)}>
+              Get a quote
             </Link>
           </div>
-        </div>
-        <div>
-          <h2>Contact the team</h2>
-          <p className="footer-address">
-            # 16-2-492, Palton,
-            <br />
-            New Malakpet,
-            <br />
-            Hyderabad – 500036 (TS)
-          </p>
-          <div className="footer-links">
-            <a href={EMAIL_HREF}>{EMAIL}</a>
-            <a href={MAP_LINK} target="_blank" rel="noreferrer">
-              Get directions on Google Maps <ArrowUpRight size={14} aria-hidden="true" />
+          <div>
+            <h3>Our services</h3>
+            <nav aria-label="Footer services">
+              {SERVICES.map((v) => (
+                <Link key={v.slug} to={v.path}>
+                  {v.shortTitle}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div>
+            <h3>Get in touch</h3>
+            <a href={PHONE_TEL}>
+              <Phone size={16} />
+              {PHONE_DISPLAY}
             </a>
-            <Link to="/enquiry" search={enquirySearch} onClick={() => setStep(1)}>
-              Prepare a rental enquiry <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
+            <a href={buildWhatsappHrefFromDraft(draft)} target="_blank" rel="noopener noreferrer">
+              <WhatsAppIcon size={17} />
+              WhatsApp
+            </a>
+            <a href={EMAIL_HREF}>{EMAIL}</a>
+            <p>New Malakpet, Hyderabad</p>
           </div>
         </div>
-      </div>
-      <div className="rb-container footer-bottom">
-        <span>© 2026 Ameena Travels · Hyderabad (ameenatravels.online)</span>
-        <span>Availability and quotations confirmed separately by the team.</span>
+        <p className="campaign-legal">© Ameena Travels · An enquiry does not reserve a vehicle.</p>
       </div>
     </footer>
   );
 }
-
 export function MobileContactBar() {
   const location = useLocation();
   const { enquiry, setStep } = useEnquiry();

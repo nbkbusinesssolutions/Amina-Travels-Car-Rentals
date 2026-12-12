@@ -1,3 +1,4 @@
+import { WhatsAppIcon } from "./campaign";
 import { Link } from "@tanstack/react-router";
 import {
   AlertCircle,
@@ -7,7 +8,6 @@ import {
   Check,
   Copy,
   Edit3,
-  MessageCircle,
   Phone,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -78,8 +78,8 @@ function RoadbookEnquiryProgress({ step }: { step: 1 | 2 }) {
           {step === 2 ? <Check size={14} strokeWidth={2.5} /> : "01"}
         </span>
         <div>
-          <strong>Your requirements</strong>
-          <span>Service, timing & trip details</span>
+          <strong>Trip details</strong>
+          <span>All fields optional</span>
         </div>
       </div>
 
@@ -96,8 +96,8 @@ function RoadbookEnquiryProgress({ step }: { step: 1 | 2 }) {
           02
         </span>
         <div>
-          <strong>Review request</strong>
-          <span>Verify message & contact team</span>
+          <strong>Review enquiry</strong>
+          <span>Check your message</span>
         </div>
       </div>
     </nav>
@@ -113,6 +113,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
     clearReconcileNotice,
     updateDraft,
     setDraftCategory,
+    selectVehicleContext,
   } = useEnquiry();
 
   const [errors, setErrors] = useState<Partial<Record<EnquiryFieldId, string>>>({});
@@ -124,6 +125,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
   const previewPreRef = useRef<HTMLPreElement>(null);
 
   const today = istToday();
+
   const categoryVehicles = getVehiclesForCategory(draft.category);
   const selectedVehicle =
     draft.vehicleMode === "vehicle" ? getVehicleById(draft.vehicleId) : undefined;
@@ -167,8 +169,13 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
     setHasSubmittedStep1(false);
   };
 
-  const handleStep1Submit = (event: FormEvent) => {
+  const handleStep1Submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    for (const input of event.currentTarget.querySelectorAll("input"))
+      if (input.validity.badInput) {
+        input.reportValidity();
+        return;
+      }
     setHasSubmittedStep1(true);
     const result = validateEnquiryDraft(draft);
     setErrors(result.errors);
@@ -180,7 +187,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
         const el = document.getElementById(targetId);
         if (el) {
           el.focus();
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.scrollIntoView({ behavior: "instant", block: "center" });
         }
       }
       return;
@@ -189,7 +196,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
     setStep(2);
     requestAnimationFrame(() => {
       step2HeadingRef.current?.focus();
-      window.scrollTo({ top: 0, behavior: "auto" });
+      window.scrollTo({ top: 0, behavior: "instant" });
     });
   };
 
@@ -197,7 +204,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
     setStep(1);
     requestAnimationFrame(() => {
       step1HeadingRef.current?.focus();
-      window.scrollTo({ top: 0, behavior: "auto" });
+      window.scrollTo({ top: 0, behavior: "instant" });
     });
   };
 
@@ -222,25 +229,25 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
 
   const dateLabelForCategory =
     draft.category === "wedding"
-      ? "Event date *"
+      ? "Event date"
       : draft.category === "selfdrive"
-        ? "Pickup date *"
+        ? "Pickup date"
         : draft.category === "bike"
-          ? "Start date *"
+          ? "Start date"
           : draft.category === "corporate" && draft.corporate.schedule === "recurring"
-            ? "Proposed start date (optional)"
-            : "Travel date *";
+            ? "Proposed start date"
+            : "Travel date";
 
   const timeLabelForCategory =
     draft.category === "wedding"
-      ? "Event timing (optional)"
+      ? "Event timing"
       : draft.category === "airport"
-        ? "Transfer time *"
+        ? "Transfer time"
         : draft.category === "corporate"
-          ? "Reporting time (optional)"
+          ? "Reporting time"
           : draft.category === "bus"
-            ? "Departure time (optional)"
-            : "Pickup time (optional)";
+            ? "Departure time"
+            : "Pickup time";
 
   const minReturn = draft.travelDate && draft.travelDate >= today ? draft.travelDate : today;
   const errorEntries = Object.entries(errors).filter(([, msg]) => Boolean(msg)) as Array<
@@ -248,7 +255,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
   >;
 
   return (
-    <main id="main-content" className="rb-enquiry-page">
+    <main id="main-content" className="rb-enquiry-page" data-step={step}>
       <section className="rb-pagehead" aria-labelledby="enquiry-title">
         <div className="rb-container">
           <div className="rb-detail-crumbs rb-enq-crumbs">
@@ -266,12 +273,12 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
             <span className="rb-eyebrow-mark" aria-hidden="true" />
             Your rental enquiry
           </p>
-          <h1 id="enquiry-title">Arrange your rental.</h1>
+          <h1 id="enquiry-title">{step === 1 ? "Tell us about your trip" : "Ready to chat?"}</h1>
           <p className="rb-pagehead-lead">
-            Share your requirements, review your prepared message, and continue to WhatsApp or
-            telephone. Availability and rental terms are confirmed separately by the team.
+            {step === 1
+              ? "Share whatever details you have. We’ll help you with the rest."
+              : "Check your message. You can add details in WhatsApp."}
           </p>
-
           <RoadbookEnquiryProgress step={step} />
 
           {invalidVehicleId && (
@@ -279,8 +286,8 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
               <AlertCircle size={16} aria-hidden="true" />
               <span>
                 Listing ID <code>{invalidVehicleId}</code> was not found in our 35-vehicle
-                catalogue. Choose a service and vehicle below or keep{" "}
-                <strong>Help me choose</strong>.
+                catalogue. General enquiry and vehicle below or keep <strong>Help me choose</strong>
+                .
               </span>
             </div>
           )}
@@ -304,9 +311,9 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
               <form className="rb-enq-card rb-enq-stage" onSubmit={handleStep1Submit} noValidate>
                 <div className="rb-enq-card-head">
                   <h2 id="step-1-heading" ref={step1HeadingRef} tabIndex={-1}>
-                    01 / Your requirements
+                    Your trip
                   </h2>
-                  <span>Step 1 of 2</span>
+                  <span>All fields optional</span>
                 </div>
 
                 {errorEntries.length > 0 && (
@@ -330,7 +337,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                 <div className="rb-enq-grid">
                   {/* Service Selector */}
                   <div className="rb-enq-field">
-                    <label htmlFor="enq-service">Service *</label>
+                    <label htmlFor="enq-service">Service</label>
                     <select
                       id="enq-service"
                       value={draft.category}
@@ -338,7 +345,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       aria-describedby={errors.category ? "err-category" : undefined}
                       onChange={(e) => handleCategorySelect(e.target.value as EnquiryCategory)}
                     >
-                      <option value="">Choose a service</option>
+                      <option value="">General enquiry</option>
                       {SERVICE_OPTIONS.map((service) => (
                         <option key={service.id} value={service.id}>
                           {service.name}
@@ -350,23 +357,31 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
 
                   {/* Preferred Vehicle or Help me choose */}
                   <div className="rb-enq-field">
-                    <label htmlFor="enq-vehicle">Preferred vehicle (optional)</label>
+                    <label htmlFor="enq-vehicle">Preferred vehicle</label>
                     <select
                       id="enq-vehicle"
                       value={draft.vehicleMode === "help" ? "help" : draft.vehicleId}
-                      disabled={!draft.category}
                       aria-invalid={errors.vehicleId ? true : undefined}
                       aria-describedby={errors.vehicleId ? "err-vehicle" : "hint-vehicle"}
                       onChange={(e) => {
                         const val = e.target.value;
-                        patchDraft((prev) =>
-                          val === "help"
-                            ? { ...prev, vehicleMode: "help", vehicleId: "" }
-                            : { ...prev, vehicleMode: "vehicle", vehicleId: val },
-                        );
+                        const chosen = getVehicleById(val);
+                        if (chosen) selectVehicleContext(chosen);
+                        else
+                          patchDraft((prev) => ({ ...prev, vehicleMode: "help", vehicleId: "" }));
                       }}
                     >
-                      <option value="help">Help me choose</option>
+                      <option value="help">No preference</option>
+                      {!draft.category &&
+                        SERVICE_OPTIONS.map((service) => (
+                          <optgroup key={service.id} label={service.name}>
+                            {getVehiclesForCategory(service.id).map((v) => (
+                              <option key={v.id} value={v.id}>
+                                {v.name} ({v.seats} seats)
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
                       {categoryVehicles.map((v) => (
                         <option key={v.id} value={v.id}>
                           {v.name} ({v.type} · {v.seats} seats)
@@ -376,7 +391,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                     <span id="hint-vehicle" className="rb-field-hint">
                       {draft.category
                         ? "Choose a listed model or let the team recommend one."
-                        : "Select a service first to view matching vehicles."}
+                        : "You can choose a vehicle without selecting a service first."}
                     </span>
                     <FieldError id="err-vehicle" message={errors.vehicleId} />
                   </div>
@@ -385,7 +400,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                   {draft.category === "airport" && (
                     <div className="rb-enq-field rb-enq-field-full">
                       <span className="rb-field-label" id="air-dir-label">
-                        Transfer direction *
+                        Transfer direction
                       </span>
                       <div
                         id="enq-air-direction"
@@ -402,7 +417,10 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                           onClick={() =>
                             patchDraft((prev) => ({
                               ...prev,
-                              airport: { ...prev.airport, direction: "pickup" },
+                              airport: {
+                                ...prev.airport,
+                                direction: prev.airport.direction === "pickup" ? "" : "pickup",
+                              },
                             }))
                           }
                         >
@@ -417,7 +435,10 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                           onClick={() =>
                             patchDraft((prev) => ({
                               ...prev,
-                              airport: { ...prev.airport, direction: "drop" },
+                              airport: {
+                                ...prev.airport,
+                                direction: prev.airport.direction === "drop" ? "" : "drop",
+                              },
                             }))
                           }
                         >
@@ -431,7 +452,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                   {draft.category === "corporate" && (
                     <div className="rb-enq-field rb-enq-field-full">
                       <span className="rb-field-label" id="corp-sched-label">
-                        Schedule type *
+                        Schedule type
                       </span>
                       <div
                         id="enq-corp-schedule"
@@ -448,7 +469,10 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                           onClick={() =>
                             patchDraft((prev) => ({
                               ...prev,
-                              corporate: { ...prev.corporate, schedule: "one-time" },
+                              corporate: {
+                                ...prev.corporate,
+                                schedule: prev.corporate.schedule === "one-time" ? "" : "one-time",
+                              },
                             }))
                           }
                         >
@@ -463,7 +487,11 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                           onClick={() =>
                             patchDraft((prev) => ({
                               ...prev,
-                              corporate: { ...prev.corporate, schedule: "recurring" },
+                              corporate: {
+                                ...prev.corporate,
+                                schedule:
+                                  prev.corporate.schedule === "recurring" ? "" : "recurring",
+                              },
                             }))
                           }
                         >
@@ -474,26 +502,25 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                     </div>
                   )}
 
-                  {draft.category !== "" && (
-                    <>
-                      {/* Primary Date */}
-                      <div className="rb-enq-field">
-                        <label htmlFor="enq-travel-date">{dateLabelForCategory}</label>
-                        <input
-                          id="enq-travel-date"
-                          type="date"
-                          value={draft.travelDate}
-                          min={today}
-                          aria-invalid={errors.travelDate ? true : undefined}
-                          aria-describedby={errors.travelDate ? "err-travel-date" : undefined}
-                          onChange={(e) =>
-                            patchDraft((prev) => ({ ...prev, travelDate: e.target.value }))
-                          }
-                        />
-                        <FieldError id="err-travel-date" message={errors.travelDate} />
-                      </div>
+                  <>
+                    {/* Primary Date */}
+                    <div className="rb-enq-field">
+                      <label htmlFor="enq-travel-date">{dateLabelForCategory}</label>
+                      <input
+                        id="enq-travel-date"
+                        type="date"
+                        value={draft.travelDate}
+                        min={today}
+                        aria-invalid={errors.travelDate ? true : undefined}
+                        aria-describedby={errors.travelDate ? "err-travel-date" : undefined}
+                        onChange={(e) =>
+                          patchDraft((prev) => ({ ...prev, travelDate: e.target.value }))
+                        }
+                      />
+                      <FieldError id="err-travel-date" message={errors.travelDate} />
+                    </div>
 
-                      {/* Pickup / Event / Transfer Time */}
+                    {(draft.category || draft.pickupTime || draft.returnTime) && (
                       <div className="rb-enq-field">
                         <label htmlFor="enq-pickup-time">{timeLabelForCategory}</label>
                         <input
@@ -532,18 +559,16 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                         )}
                         <FieldError id="err-pickup-time" message={errors.pickupTime} />
                       </div>
-                    </>
-                  )}
-
-                  {/* Return date & time for Self-Drive, Motorcycles, or optional for Buses */}
-                  {(draft.category === "selfdrive" ||
+                    )}
+                  </>
+                  {(!draft.category ||
+                    draft.category === "selfdrive" ||
                     draft.category === "bike" ||
                     draft.category === "bus") && (
                     <>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-return-date">
-                          {draft.category === "bus" ? "Return date (optional)" : "Return date *"}
-                        </label>
+                        {" "}
+                        <label htmlFor="enq-return-date">Return date </label>
                         <input
                           id="enq-return-date"
                           type="date"
@@ -563,36 +588,35 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                         />
                         {isSameDayRange && !errors.returnDate && (
                           <span id="hint-same-day" className="rb-field-hint">
-                            Same-day rental: enter pickup and return times with return after pickup.
+                            Same-day trip? You can share times later on WhatsApp.
                           </span>
                         )}
                         <FieldError id="err-return-date" message={errors.returnDate} />
                       </div>
 
-                      <div className="rb-enq-field">
-                        <label htmlFor="enq-return-time">
-                          {isSameDayRange ? "Return time *" : "Return time (optional)"}
-                        </label>
-                        <input
-                          id="enq-return-time"
-                          type="time"
-                          value={draft.returnTime}
-                          aria-invalid={errors.returnTime ? true : undefined}
-                          aria-describedby={errors.returnTime ? "err-return-time" : undefined}
-                          onChange={(e) =>
-                            patchDraft((prev) => ({ ...prev, returnTime: e.target.value }))
-                          }
-                        />
-                        <FieldError id="err-return-time" message={errors.returnTime} />
-                      </div>
+                      {(draft.category || draft.pickupTime || draft.returnTime) && (
+                        <div className="rb-enq-field">
+                          <label htmlFor="enq-return-time">Return time</label>{" "}
+                          <input
+                            id="enq-return-time"
+                            type="time"
+                            value={draft.returnTime}
+                            aria-invalid={errors.returnTime ? true : undefined}
+                            aria-describedby={errors.returnTime ? "err-return-time" : undefined}
+                            onChange={(e) =>
+                              patchDraft((prev) => ({ ...prev, returnTime: e.target.value }))
+                            }
+                          />
+                          <FieldError id="err-return-time" message={errors.returnTime} />
+                        </div>
+                      )}
                     </>
                   )}
-
                   {/* Self-Drive specific fields */}
                   {draft.category === "selfdrive" && (
                     <>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-sd-pickup">Pickup area in Hyderabad (optional)</label>
+                        <label htmlFor="enq-sd-pickup">Pickup area in Hyderabad</label>
                         <input
                           id="enq-sd-pickup"
                           type="text"
@@ -607,7 +631,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                         />
                       </div>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-sd-dest">Destination or route (optional)</label>
+                        <label htmlFor="enq-sd-dest">Destination or route</label>
                         <input
                           id="enq-sd-dest"
                           type="text"
@@ -622,7 +646,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                         />
                       </div>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-sd-passengers">Passenger count (optional)</label>
+                        <label htmlFor="enq-sd-passengers">Passenger count</label>
                         <input
                           id="enq-sd-passengers"
                           type="text"
@@ -652,7 +676,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                   {draft.category === "wedding" && (
                     <>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-wed-venue">Event venue or area *</label>
+                        <label htmlFor="enq-wed-venue">Event venue or area</label>
                         <input
                           id="enq-wed-venue"
                           type="text"
@@ -672,7 +696,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                         <FieldError id="err-wed-venue" message={errors["wedding.eventVenue"]} />
                       </div>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-wed-pickup">Pickup location (optional)</label>
+                        <label htmlFor="enq-wed-pickup">Pickup location</label>
                         <input
                           id="enq-wed-pickup"
                           type="text"
@@ -687,7 +711,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                         />
                       </div>
                       <div className="rb-enq-field rb-enq-field-full">
-                        <label htmlFor="enq-wed-duration">Estimated duration (optional)</label>
+                        <label htmlFor="enq-wed-duration">Estimated duration</label>
                         <input
                           id="enq-wed-duration"
                           type="text"
@@ -708,7 +732,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                   {draft.category === "airport" && (
                     <>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-air-pickup">Pickup location *</label>
+                        <label htmlFor="enq-air-pickup">Pickup location</label>
                         <input
                           id="enq-air-pickup"
                           type="text"
@@ -736,7 +760,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-air-drop">Drop-off destination *</label>
+                        <label htmlFor="enq-air-drop">Drop-off destination</label>
                         <input
                           id="enq-air-drop"
                           type="text"
@@ -761,7 +785,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-air-flight">Flight number / terminal (optional)</label>
+                        <label htmlFor="enq-air-flight">Flight number / terminal</label>
                         <input
                           id="enq-air-flight"
                           type="text"
@@ -777,7 +801,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-air-passengers">Passenger count (optional)</label>
+                        <label htmlFor="enq-air-passengers">Passenger count</label>
                         <input
                           id="enq-air-passengers"
                           type="text"
@@ -802,7 +826,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field rb-enq-field-full">
-                        <label htmlFor="enq-air-luggage">Luggage details (optional)</label>
+                        <label htmlFor="enq-air-luggage">Luggage details</label>
                         <input
                           id="enq-air-luggage"
                           type="text"
@@ -824,9 +848,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                     <>
                       {draft.corporate.schedule === "recurring" && (
                         <div className="rb-enq-field rb-enq-field-full">
-                          <label htmlFor="enq-corp-recurring">
-                            Proposed recurring pattern (optional)
-                          </label>
+                          <label htmlFor="enq-corp-recurring">Proposed recurring pattern</label>
                           <input
                             id="enq-corp-recurring"
                             type="text"
@@ -843,7 +865,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       )}
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-corp-purpose">Destination or journey purpose *</label>
+                        <label htmlFor="enq-corp-purpose">Destination or journey purpose</label>
                         <input
                           id="enq-corp-purpose"
                           type="text"
@@ -867,7 +889,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-corp-pickup">Pickup location (optional)</label>
+                        <label htmlFor="enq-corp-pickup">Pickup location</label>
                         <input
                           id="enq-corp-pickup"
                           type="text"
@@ -883,7 +905,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-corp-passengers">Passenger count (optional)</label>
+                        <label htmlFor="enq-corp-passengers">Passenger count</label>
                         <input
                           id="enq-corp-passengers"
                           type="text"
@@ -908,7 +930,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-corp-company">Company name (optional)</label>
+                        <label htmlFor="enq-corp-company">Company name</label>
                         <input
                           id="enq-corp-company"
                           type="text"
@@ -929,7 +951,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                   {draft.category === "bus" && (
                     <>
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-bus-passengers">Estimated passenger count *</label>
+                        <label htmlFor="enq-bus-passengers">Estimated passenger count</label>
                         <input
                           id="enq-bus-passengers"
                           type="text"
@@ -956,7 +978,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-bus-pickup">Pickup location *</label>
+                        <label htmlFor="enq-bus-pickup">Pickup location</label>
                         <input
                           id="enq-bus-pickup"
                           type="text"
@@ -977,7 +999,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-bus-destination">Destination *</label>
+                        <label htmlFor="enq-bus-destination">Destination</label>
                         <input
                           id="enq-bus-destination"
                           type="text"
@@ -996,7 +1018,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field">
-                        <label htmlFor="enq-bus-luggage">Luggage details (optional)</label>
+                        <label htmlFor="enq-bus-luggage">Luggage details</label>
                         <input
                           id="enq-bus-luggage"
                           type="text"
@@ -1012,7 +1034,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                       </div>
 
                       <div className="rb-enq-field rb-enq-field-full">
-                        <label htmlFor="enq-bus-itinerary">Itinerary summary (optional)</label>
+                        <label htmlFor="enq-bus-itinerary">Itinerary summary</label>
                         <input
                           id="enq-bus-itinerary"
                           type="text"
@@ -1032,9 +1054,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                   {/* Motorcycles specific fields */}
                   {draft.category === "bike" && (
                     <div className="rb-enq-field rb-enq-field-full">
-                      <label htmlFor="enq-bike-pickup">
-                        Preferred pickup area in Hyderabad (optional)
-                      </label>
+                      <label htmlFor="enq-bike-pickup">Preferred pickup area in Hyderabad</label>
                       <input
                         id="enq-bike-pickup"
                         type="text"
@@ -1053,7 +1073,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                   {/* Additional requirements */}
                   <div className="rb-enq-field rb-enq-field-full">
                     <div className="rb-label-row">
-                      <label htmlFor="enq-notes">Additional requirements (optional)</label>
+                      <label htmlFor="enq-notes">Additional requirements</label>
                       <span className="rb-char-count">
                         {draft.notes.length} / {MAX_NOTES_LENGTH}
                       </span>
@@ -1073,9 +1093,7 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                 </div>
 
                 <p className="rb-enq-trust-note">
-                  * Required fields. No customer name or telephone number is required to prepare a
-                  WhatsApp draft. Sharing dates does not check live availability or reserve a
-                  vehicle.
+                  You can leave everything blank and share details on WhatsApp.{" "}
                 </p>
 
                 <div className="rb-enq-form-actions">
@@ -1092,34 +1110,22 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
               <div className="rb-enq-card rb-enq-review-actions-card rb-enq-stage">
                 <div className="rb-enq-card-head">
                   <h2 id="step-2-heading" ref={step2HeadingRef} tabIndex={-1}>
-                    02 / Review request
+                    Send your enquiry
                   </h2>
                   <span>Step 2 of 2</span>
                 </div>
-
                 <p className="rb-enq-review-lead">
-                  Check your details in the summary. Continuing opens a prepared WhatsApp message on
-                  your device addressed to <strong>{PHONE_DISPLAY}</strong>—you decide whether to
-                  send it.
-                </p>
-
-                <div className="rb-enq-honest-box">
-                  <p>
-                    This website prepares your enquiry draft only. It does not automatically submit
-                    messages, check physical stock, or confirm a reservation. Our team responds
-                    directly with availability, quotation, and rental conditions.
-                  </p>
-                </div>
-
+                  This is a quote request. It won’t reserve a vehicle.
+                </p>{" "}
                 <div className="rb-enq-review-cta-stack">
                   <a
                     href={whatsappHref}
                     target="_blank"
                     rel="noreferrer"
-                    className="button button-primary"
+                    className="button campaign-chat"
                   >
-                    <MessageCircle size={17} aria-hidden="true" />
-                    Continue on WhatsApp <ArrowUpRight size={16} aria-hidden="true" />
+                    <WhatsAppIcon /> Continue to WhatsApp{" "}
+                    <ArrowUpRight size={16} aria-hidden="true" />
                   </a>
 
                   <button type="button" className="button button-outline" onClick={handleCopyDraft}>
@@ -1137,24 +1143,21 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                     onClick={handleReturnToEdit}
                   >
                     <Edit3 size={16} aria-hidden="true" />
-                    Edit requirements
+                    Edit details
                   </button>
                 </div>
-
                 {copyState === "copied" && (
                   <p className="rb-copy-status rb-copy-status-ok" role="status">
                     Enquiry text copied to your clipboard. You can paste it into WhatsApp or email
                     if preferred.
                   </p>
                 )}
-
                 {copyState === "failed" && (
                   <p className="rb-copy-status rb-copy-status-warn" role="alert">
                     Copy unavailable in this browser — select and copy the prepared enquiry text
                     from the summary panel manually, or call {PHONE_DISPLAY}.
                   </p>
                 )}
-
                 <div className="rb-enq-fallbacks">
                   <p>
                     Prefer to talk directly?{" "}
@@ -1188,57 +1191,59 @@ export function EnquiryExperience({ invalidVehicleId }: { invalidVehicleId?: str
                 )}
               </div>
 
-              {validSelectedVehicle && selectedAsset ? (
-                <div className="rb-enq-vehicle-preview">
-                  <div className="rb-enq-vehicle-thumb">
-                    <AssetMedia
-                      asset={selectedAsset}
-                      className="rb-vehicle-img"
-                      fallback={
-                        <RoadbookVehicleIllustration
-                          bodyType={selectedAsset.bodyType ?? "sedan"}
-                          compact
-                        />
-                      }
-                    />
+              {step === 1 &&
+                (validSelectedVehicle && selectedAsset ? (
+                  <div className="rb-enq-vehicle-preview">
+                    <div className="rb-enq-vehicle-thumb">
+                      <AssetMedia
+                        asset={selectedAsset}
+                        className="rb-vehicle-img"
+                        fallback={
+                          <RoadbookVehicleIllustration
+                            bodyType={selectedAsset.bodyType ?? "sedan"}
+                            compact
+                          />
+                        }
+                      />
+                    </div>
+                    <div>
+                      <span className="rb-vehicle-meta">
+                        {getServiceLabel(validSelectedVehicle.category)} ·{" "}
+                        {validSelectedVehicle.type}
+                      </span>
+                      <strong>{validSelectedVehicle.name}</strong>
+                      <p>
+                        {validSelectedVehicle.seats} seats · {validSelectedVehicle.fuel} ·{" "}
+                        {validSelectedVehicle.transmission === "Auto"
+                          ? "Automatic"
+                          : validSelectedVehicle.transmission}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <span className="rb-vehicle-meta">
-                      {getServiceLabel(validSelectedVehicle.category)} · {validSelectedVehicle.type}
-                    </span>
-                    <strong>{validSelectedVehicle.name}</strong>
-                    <p>
-                      {validSelectedVehicle.seats} seats · {validSelectedVehicle.fuel} ·{" "}
-                      {validSelectedVehicle.transmission === "Auto"
-                        ? "Automatic"
-                        : validSelectedVehicle.transmission}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="rb-enq-vehicle-preview rb-enq-vehicle-help">
-                  <div>
-                    <span className="rb-vehicle-meta">
-                      {draft.category ? getServiceLabel(draft.category) : "Consultation mode"}
-                    </span>
-                    <strong>
-                      {draft.category
-                        ? "Help me choose a suitable vehicle"
-                        : "Select a service to begin"}
-                    </strong>
-                    <p>Share your requirements and our team will suggest matching options.</p>
-                  </div>
-                </div>
-              )}
-
-              <dl className="rb-enq-summary-list">
-                {summaryItems.map((item) => (
-                  <div key={`${item.label}-${item.value}`}>
-                    <dt>{item.label}</dt>
-                    <dd>{item.value}</dd>
+                ) : (
+                  <div className="rb-enq-vehicle-preview rb-enq-vehicle-help">
+                    <div>
+                      <span className="rb-vehicle-meta">
+                        {draft.category ? getServiceLabel(draft.category) : "Consultation mode"}
+                      </span>
+                      <strong>
+                        {draft.category ? "Help me choose a suitable vehicle" : "Still deciding?"}
+                      </strong>
+                      <p>Share your requirements and our team will suggest matching options.</p>
+                    </div>
                   </div>
                 ))}
-              </dl>
+
+              {step === 1 && summaryItems.length > 0 && (
+                <dl className="rb-enq-summary-list">
+                  {summaryItems.map((item) => (
+                    <div key={`${item.label}-${item.value}`}>
+                      <dt>{item.label}</dt>
+                      <dd>{item.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
 
               {step === 2 && (
                 <div className="rb-enq-message-box">

@@ -48,8 +48,7 @@ export const SERVICES: ServiceDefinition[] = [
       },
       {
         label: "Pickup and return dates",
-        detail:
-          "Share both dates (and timing for same-day plans) so the team can verify availability.",
+        detail: "Share any dates or times you know so we can check availability.",
       },
       {
         label: "Pickup area and route",
@@ -324,7 +323,7 @@ export const SERVICES: ServiceDefinition[] = [
       },
       {
         label: "Share pickup and return dates",
-        detail: "Include your start and end dates (and times for same-day rides).",
+        detail: "Add dates or times if you know them.",
       },
       {
         label: "Confirm rider requirements",
@@ -341,7 +340,7 @@ export const SERVICES: ServiceDefinition[] = [
       },
       {
         q: "Can I ask about availability for a weekend or single day?",
-        a: "Yes. Share your pickup and return dates (plus pickup/return times if same-day) in your enquiry.",
+        a: "Yes. You can add dates and times now or discuss them on WhatsApp.",
       },
       {
         q: "Do all 8 motorcycles require manual transmission?",

@@ -3,11 +3,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { vehicles, categories, type Vehicle } from "@/data/ameena-fleet";
-import { BRAND_ASSETS, resolveFleetAsset, SERVICE_ASSETS } from "@/lib/ameena-assets";
+import { BRAND_ASSETS, resolveFleetAsset } from "@/lib/ameena-assets";
 
-// Photography lives in one verified catalogue. Service and brand slots may
-// reference a fleet photograph instead of a duplicate file, so the checks below
-// confirm the referenced file really exists rather than a folder prefix.
+import { SERVICES } from "@/lib/ameena-services";
 const publicFile = (localPath: string) =>
   existsSync(join(process.cwd(), "public", localPath.replace(/^\//, "")));
 
@@ -87,9 +85,14 @@ describe("Public fleet data (Phase 05 Batch B1 sanitation)", () => {
     expect(BRAND_ASSETS.logo.localPath).toMatch(/^\/images\/brand\//);
     expect(BRAND_ASSETS.hero.localPath).toMatch(/^\/images\/(hero|fleet)\//);
     expect(publicFile(BRAND_ASSETS.hero.localPath)).toBe(true);
-    for (const key of Object.keys(EXPECTED_COUNTS) as Array<keyof typeof EXPECTED_COUNTS>) {
-      expect(SERVICE_ASSETS[key].localPath).toMatch(/^\/images\/(services|fleet)\//);
-      expect(publicFile(SERVICE_ASSETS[key].localPath)).toBe(true);
+    expect(publicFile(BRAND_ASSETS.logo.localPath)).toBe(true);
+    expect(SERVICES).toHaveLength(6);
+    for (const { slug } of SERVICES) {
+      for (const width of [360, 480, 720, 960, 1280]) {
+        expect(
+          existsSync(join(process.cwd(), "src/assets/service-posters", `${slug}-${width}.webp`)),
+        ).toBe(true);
+      }
     }
     for (const vehicle of vehicles) {
       expect(vehicle.image).toMatch(/^\/images\/fleet\//);

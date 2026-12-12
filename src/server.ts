@@ -22,12 +22,13 @@ async function getServerEntry(): Promise<ServerEntry> {
 const HTML_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
+  "frame-src https://www.google.com/maps/embed",
   "frame-ancestors 'self'",
   "form-action 'self'",
 ].join("; ");

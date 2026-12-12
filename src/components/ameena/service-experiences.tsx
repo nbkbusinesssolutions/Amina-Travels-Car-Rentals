@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, MessageCircle, Phone } from "lucide-react";
 import { useState } from "react";
 import { vehicles } from "@/data/ameena-fleet";
 import { PHONE_TEL } from "@/lib/ameena";
-import { SERVICE_ASSETS } from "@/lib/ameena-assets";
+import { ServiceArtwork, ServicePosterLink } from "./campaign";
 import {
   getServiceByCategory,
   getServiceBySlug,
@@ -12,7 +12,7 @@ import {
   type ServiceDefinition,
 } from "@/lib/ameena-services";
 import { useEnquiry } from "@/lib/enquiry-context";
-import { AssetMedia, RoadbookVehicleIllustration } from "@/components/ameena/roadbook-graphics";
+
 import { VehicleCard } from "@/components/ameena/vehicle-card";
 
 function ServiceSharedGuidance({ service }: { service: ServiceDefinition }) {
@@ -153,19 +153,12 @@ export function ServiceIndexPage() {
         <div className="rb-container rb-services-dir-grid">
           {SERVICES.map((service) => {
             const count = vehicles.filter((v) => v.category === service.category).length;
-            const asset = SERVICE_ASSETS[service.category];
+
             return (
               <article key={service.slug} className="rb-svc-dir-card">
-                <div className="rb-svc-dir-visual">
-                  <span className="rb-photo-caption">
-                    {asset.available ? service.shortTitle : "Type illustration · photo pending"}
-                  </span>
-                  <AssetMedia
-                    asset={asset}
-                    className="rb-vehicle-img"
-                    fallback={<RoadbookVehicleIllustration bodyType={service.bodyType} compact />}
-                  />
-                </div>
+                <Link className="campaign-link" to={service.path} aria-label={service.shortTitle}>
+                  <ServiceArtwork service={service} />
+                </Link>
                 <div className="rb-svc-dir-body">
                   <span className="rb-service-index">
                     {service.ordinal} · {count} catalogue listings
@@ -260,19 +253,7 @@ export function SelfDriveServicePage() {
               </Link>
             </div>
           </div>
-          <div className="rb-svc-hero-well">
-            <span className="rb-photo-caption">
-              {SERVICE_ASSETS.selfdrive.available
-                ? service.name
-                : "Type illustration · self-drive photo pending"}
-            </span>
-            <AssetMedia
-              asset={SERVICE_ASSETS.selfdrive}
-              priority
-              className="rb-detail-img"
-              fallback={<RoadbookVehicleIllustration bodyType="hatchback" />}
-            />
-          </div>
+          <ServicePosterLink service={service} />
         </div>
       </section>
 
@@ -361,19 +342,7 @@ export function WeddingServicePage() {
               </Link>
             </div>
           </div>
-          <div className="rb-svc-editorial-stage">
-            <span className="rb-hero-photo-tag">
-              {SERVICE_ASSETS.wedding.available
-                ? "Wedding & event transport"
-                : "Editorial placeholder · wedding vehicle photo pending"}
-            </span>
-            <AssetMedia
-              asset={SERVICE_ASSETS.wedding}
-              priority
-              className="rb-detail-img"
-              fallback={<RoadbookVehicleIllustration bodyType="sedan" onDark />}
-            />
-          </div>
+          <ServicePosterLink service={service} />
         </div>
       </section>
 
@@ -469,7 +438,7 @@ export function AirportTransfersServicePage() {
                   type="button"
                   className={`rb-cat-chip ${direction === "pickup" ? "rb-cat-chip-active" : ""}`}
                   aria-pressed={direction === "pickup"}
-                  onClick={() => setAirportDirection("pickup")}
+                  onClick={() => setAirportDirection(direction === "pickup" ? "" : "pickup")}
                 >
                   Airport pickup (RGIA → City)
                 </button>
@@ -477,7 +446,7 @@ export function AirportTransfersServicePage() {
                   type="button"
                   className={`rb-cat-chip ${direction === "drop" ? "rb-cat-chip-active" : ""}`}
                   aria-pressed={direction === "drop"}
-                  onClick={() => setAirportDirection("drop")}
+                  onClick={() => setAirportDirection(direction === "drop" ? "" : "drop")}
                 >
                   Airport drop (City → RGIA)
                 </button>
@@ -493,26 +462,14 @@ export function AirportTransfersServicePage() {
                   setAirportDirection(direction);
                 }}
               >
-                Request {direction} quote <ArrowUpRight size={16} aria-hidden="true" />
+                Get an airport quote <ArrowUpRight size={16} aria-hidden="true" />
               </Link>
               <Link className="button button-outline" to="/fleet" search={{ category: "airport" }}>
                 View in catalogue
               </Link>
             </div>
           </div>
-          <div className="rb-svc-hero-well">
-            <span className="rb-photo-caption">
-              {SERVICE_ASSETS.airport.available
-                ? service.name
-                : "Type illustration · transfer photo pending"}
-            </span>
-            <AssetMedia
-              asset={SERVICE_ASSETS.airport}
-              priority
-              className="rb-detail-img"
-              fallback={<RoadbookVehicleIllustration bodyType="suv" />}
-            />
-          </div>
+          <ServicePosterLink service={service} />
         </div>
       </section>
 
@@ -526,10 +483,7 @@ export function AirportTransfersServicePage() {
               </p>
               <h2 id="airport-fleet-title">Compare 4-seat and 7-seat airport options.</h2>
             </div>
-            <p className="rb-section-sub">
-              Every quote button below carries your selected{" "}
-              <strong>{direction === "pickup" ? "Airport pickup" : "Airport drop"}</strong> intent.
-            </p>
+            <p className="rb-section-sub">You can add pickup or drop details to your enquiry.</p>
           </div>
           <div className="rb-catalogue-grid">
             {list.map((vehicle) => (
@@ -574,7 +528,7 @@ export function CorporateServicePage() {
                   type="button"
                   className={`rb-cat-chip ${schedule === "one-time" ? "rb-cat-chip-active" : ""}`}
                   aria-pressed={schedule === "one-time"}
-                  onClick={() => setCorporateSchedule("one-time")}
+                  onClick={() => setCorporateSchedule(schedule === "one-time" ? "" : "one-time")}
                 >
                   One-time visit or event
                 </button>
@@ -582,7 +536,7 @@ export function CorporateServicePage() {
                   type="button"
                   className={`rb-cat-chip ${schedule === "recurring" ? "rb-cat-chip-active" : ""}`}
                   aria-pressed={schedule === "recurring"}
-                  onClick={() => setCorporateSchedule("recurring")}
+                  onClick={() => setCorporateSchedule(schedule === "recurring" ? "" : "recurring")}
                 >
                   Recurring team schedule
                 </button>
@@ -609,17 +563,7 @@ export function CorporateServicePage() {
               </Link>
             </div>
           </div>
-          <div className="rb-svc-corporate-panel">
-            <p className="rb-local-meta">AMEENA TRAVELS / BUSINESS ENQUIRIES</p>
-            <h2>Direct coordination without portal delays.</h2>
-            <p>
-              Corporate travel enquiries go straight to the Hyderabad team so vehicle class,
-              reporting schedule, and billing terms can be agreed directly for your itinerary.
-            </p>
-            <a href={PHONE_TEL} className="rb-text-link">
-              Speak directly with the team
-            </a>
-          </div>
+          <ServicePosterLink service={service} />
         </div>
       </section>
 
@@ -688,31 +632,7 @@ export function GroupTravelServicePage() {
             </div>
           </div>
 
-          <div className="rb-coach-scale" aria-label="Recorded coach seating comparison">
-            <p className="rb-coach-scale-title">Recorded capacity range</p>
-            {list.map((coach) => {
-              const pct = Math.round((coach.seats / 40) * 100);
-              return (
-                <Link
-                  key={coach.id}
-                  to="/fleet/$vehicleId"
-                  params={{ vehicleId: coach.id }}
-                  className="rb-coach-tier"
-                >
-                  <div className="rb-coach-tier-head">
-                    <strong>{coach.name}</strong>
-                    <span>{coach.seats} seats</span>
-                  </div>
-                  <div className="rb-coach-bar" aria-hidden="true">
-                    <span style={{ width: `${pct}%` }} />
-                  </div>
-                </Link>
-              );
-            })}
-            <p className="rb-coach-scale-note">
-              Seating counts reflect recorded listings; confirm exact configuration with the team.
-            </p>
-          </div>
+          <ServicePosterLink service={service} />
         </div>
       </section>
 
@@ -794,19 +714,7 @@ export function MotorcyclesServicePage() {
               </Link>
             </div>
           </div>
-          <div className="rb-svc-editorial-stage rb-svc-bike-stage">
-            <span className="rb-hero-photo-tag">
-              {SERVICE_ASSETS.bike.available
-                ? "Motorcycle collection"
-                : "Type illustration · motorcycle photo pending"}
-            </span>
-            <AssetMedia
-              asset={SERVICE_ASSETS.bike}
-              priority
-              className="rb-detail-img"
-              fallback={<RoadbookVehicleIllustration bodyType="motorcycle" onDark />}
-            />
-          </div>
+          <ServicePosterLink service={service} />
         </div>
       </section>
 

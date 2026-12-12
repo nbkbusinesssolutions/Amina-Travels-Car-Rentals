@@ -93,14 +93,31 @@ describe("Stage A3 /enquiry StrictMode integration & console hygiene", () => {
     errorSpy.mockRestore();
   });
 
+  it("reviews a blank general enquiry and permits vehicle-first selection", async () => {
+    renderEnquiryRoute("/enquiry");
+    fireEvent.click(await screen.findByRole("button", { name: /Review enquiry/i }));
+    const link = await screen.findByRole("link", { name: /Continue to WhatsApp/i });
+    const text = new URL(link.getAttribute("href")!).searchParams.get("text");
+    expect(text).toMatch(/help me choose/i);
+    expect(text).not.toMatch(/Service:|Vehicle:|date:/i);
+    fireEvent.click(screen.getByRole("button", { name: /Edit details/i }));
+    fireEvent.change(await screen.findByLabelText(/Preferred vehicle/i), {
+      target: { value: "sd-swift" },
+    });
+    expect(screen.getByLabelText(/^Service$/i)).toHaveValue("selfdrive");
+    fireEvent.click(screen.getByRole("button", { name: /Review enquiry/i }));
+    expect(await screen.findByLabelText(/Prepared WhatsApp enquiry message/i)).toHaveTextContent(
+      /Swift/,
+    );
+  });
   it("hydrates ?vehicle=sd-swift inside StrictMode without setState-in-render warnings", async () => {
     renderEnquiryRoute("/enquiry?vehicle=sd-swift");
 
-    const heading = await screen.findByRole("heading", { name: /Arrange your rental\./i });
+    const heading = await screen.findByRole("heading", { name: /Tell us about your trip/i });
     expect(heading).toBeInTheDocument();
 
     await waitFor(() => {
-      const serviceSelect = screen.getByLabelText(/Service \*/i) as HTMLSelectElement;
+      const serviceSelect = screen.getByLabelText(/^Service$/i) as HTMLSelectElement;
       const vehicleSelect = screen.getByLabelText(/Preferred vehicle/i) as HTMLSelectElement;
       expect(serviceSelect.value).toBe("selfdrive");
       expect(vehicleSelect.value).toBe("sd-swift");
@@ -123,8 +140,8 @@ describe("Stage A3 /enquiry StrictMode integration & console hygiene", () => {
   it("validates dates, reconciles service switch, and preserves inputs through Step 2 review & edit", async () => {
     renderEnquiryRoute("/enquiry?service=selfdrive");
 
-    const pickupInput = (await screen.findByLabelText(/Pickup date \*/i)) as HTMLInputElement;
-    const returnInput = screen.getByLabelText(/Return date \*/i) as HTMLInputElement;
+    const pickupInput = (await screen.findByLabelText(/Pickup date/i)) as HTMLInputElement;
+    const returnInput = screen.getByLabelText(/Return date/i) as HTMLInputElement;
     const pickupAreaInput = screen.getByLabelText(/Pickup area in Hyderabad/i) as HTMLInputElement;
 
     await act(async () => {
@@ -138,24 +155,24 @@ describe("Stage A3 /enquiry StrictMode integration & console hygiene", () => {
       fireEvent.click(reviewBtn);
     });
 
-    const step2Heading = await screen.findByRole("heading", { name: /02 \/ Review request/i });
+    const step2Heading = await screen.findByRole("heading", { name: /Send your enquiry/i });
     expect(step2Heading).toBeInTheDocument();
     expect(screen.getByLabelText(/Prepared WhatsApp enquiry message/i)).toHaveTextContent(
       "Pickup area: New Malakpet",
     );
 
-    const editBtn = screen.getByRole("button", { name: /Edit requirements/i });
+    const editBtn = screen.getByRole("button", { name: /Edit details/i });
     await act(async () => {
       fireEvent.click(editBtn);
     });
 
-    await screen.findByRole("heading", { name: /01 \/ Your requirements/i });
+    await screen.findByRole("heading", { name: /^Your trip$/i });
     expect((screen.getByLabelText(/Pickup area in Hyderabad/i) as HTMLInputElement).value).toBe(
       "New Malakpet",
     );
 
     // Reconcile category switch cleanly
-    const serviceSelect = screen.getByLabelText(/Service \*/i) as HTMLSelectElement;
+    const serviceSelect = screen.getByLabelText(/^Service$/i) as HTMLSelectElement;
     await act(async () => {
       fireEvent.change(serviceSelect, { target: { value: "wedding" } });
     });

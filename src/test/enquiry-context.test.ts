@@ -51,7 +51,7 @@ describe("Journey dock enquiry context", () => {
     });
     const weddingText = new URL(weddingUrl).searchParams.get("text") ?? "";
     expect(weddingText).toContain("Service: Wedding & Event");
-    expect(weddingText).toContain("Vehicle: Help me choose");
+    expect(weddingText).not.toContain("Vehicle:");
     expect(weddingText).toContain("Travel date: 2026-12-20");
     expect(weddingText).not.toContain("Return date:");
   });

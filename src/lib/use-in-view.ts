@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
  * Content is visible without JavaScript: hidden states only apply under the
  * `rb-motion` root class, which the head script sets for motion users only.
  */
-export function useInView<T extends Element = HTMLElement>(rootMargin = "0px 0px -10% 0px") {
+export function useInView<T extends Element = HTMLElement>(rootMargin = "0px") {
   const ref = useRef<T | null>(null);
   const [inView, setInView] = useState(false);
 

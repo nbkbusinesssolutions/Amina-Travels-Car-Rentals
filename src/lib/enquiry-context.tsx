@@ -34,7 +34,7 @@ export type Enquiry = {
 
 export type EnquiryStep = 1 | 2;
 
-const RANGE_CATEGORIES: ReadonlyArray<EnquiryCategory> = ["", "selfdrive", "bike"];
+const RANGE_CATEGORIES: ReadonlyArray<EnquiryCategory> = ["", "selfdrive", "bike", "bus"];
 
 type EnquiryEntryParams = {
   vehicle?: string | undefined;
@@ -462,7 +462,7 @@ export function buildEnquiryWhatsappUrl(options: {
   const effectiveVehicleName =
     options.vehicle?.name ??
     (options.intent === "help"
-      ? "Help me choose"
+      ? undefined
       : options.enquiry.vehicleId && options.enquiry.category === effectiveCategory
         ? options.enquiry.vehicleName
         : undefined);
@@ -473,8 +473,6 @@ export function buildEnquiryWhatsappUrl(options: {
   }
   if (effectiveVehicleName) {
     lines.push(`Vehicle: ${effectiveVehicleName}`);
-  } else if (options.intent === "help") {
-    lines.push("Vehicle: Help me choose");
   }
 
   const dates = enquiryDateLines({

@@ -32,3 +32,9 @@ use the editor.
 ## Project Architecture
 - Keep Ameena Travels content in reusable `src/components/ameena` modules and the fleet catalogue in `src/data/ameena-fleet.ts` so public routes share a single verified source of business content.
 - `Vehicle` in `src/data/ameena-fleet.ts` is an explicit allowlist with no catch-all field: add a new public field there deliberately, and never add rates/pricing back without an explicit, separately-approved decision to display them again.
+
+## Campaign maintenance
+- Follow DESIGN.md for targeted, mobile-first improvements for a local Hyderabad rental business. Preserve the owner’s artwork, all 35 vehicles, six services, verified contacts and fleet filters. Avoid invented claims, reviews, discounts and availability.
+- Keep every enquiry field optional, including a blank WhatsApp enquiry. Validate supplied details and preserve phone, WhatsApp and quote actions. Never expose confidential pricing.
+- Reuse existing components, motion utilities and dependencies. Preserve Lovable’s Vite, TanStack Start and Nitro build configuration. Avoid unrelated tools, libraries, broad rewrites and reports.
+- Check rendered desktop and mobile layouts, reduced motion, links and image framing. Run TypeScript, lint, tests and the production build. Keep changes on a review branch until owner approval.

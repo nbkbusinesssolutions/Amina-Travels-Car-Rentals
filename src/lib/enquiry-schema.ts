@@ -4,8 +4,8 @@ import { whatsappLink } from "@/lib/ameena";
 export type ServiceCategory = Exclude<Category, "all">;
 export type EnquiryCategory = ServiceCategory | "";
 export type EnquiryIntent = "vehicle" | "service" | "help";
-export type AirportDirection = "pickup" | "drop";
-export type CorporateSchedule = "one-time" | "recurring";
+export type AirportDirection = "" | "pickup" | "drop";
+export type CorporateSchedule = "" | "one-time" | "recurring";
 
 export type EnquiryFieldId =
   | "category"
@@ -109,7 +109,7 @@ export function createEmptyEnquiryDraft(
     selfdrive: { pickupArea: "", destination: "", passengers: "" },
     wedding: { eventVenue: "", pickupArea: "", duration: "" },
     airport: {
-      direction: "pickup",
+      direction: "",
       pickupLocation: "",
       dropDestination: "",
       flightInfo: "",
@@ -117,7 +117,7 @@ export function createEmptyEnquiryDraft(
       luggage: "",
     },
     corporate: {
-      schedule: "one-time",
+      schedule: "",
       recurringDetails: "",
       journeyPurpose: "",
       pickupLocation: "",
@@ -155,7 +155,7 @@ export function isRangeService(category: EnquiryCategory): boolean {
 }
 
 export function allowsOptionalReturnDate(category: EnquiryCategory): boolean {
-  return category === "selfdrive" || category === "bike" || category === "bus";
+  return category === "" || isRangeService(category) || category === "bus";
 }
 
 /** Today's calendar date in Asia/Kolkata (IST) as YYYY-MM-DD. */
@@ -207,7 +207,7 @@ export function parseTimeMinutes(value: string): number | null {
 export function isPositiveWholeNumber(value: string): boolean {
   const trimmed = value.trim();
   if (!/^\d+$/.test(trimmed)) return false;
-  return Number(trimmed) > 0;
+  return Number.isSafeInteger(Number(trimmed)) && Number(trimmed) > 0;
 }
 
 export function formatHumanDate(isoDate: string): string {
@@ -248,8 +248,7 @@ export function reconcileCategorySwitch(
   const prevLabel = getServiceLabel(current.category);
   const nextLabel = getServiceLabel(nextCategory);
   const keepsRange =
-    (isRangeService(current.category) || current.category === "") &&
-    allowsOptionalReturnDate(nextCategory);
+    allowsOptionalReturnDate(current.category) && allowsOptionalReturnDate(nextCategory);
 
   const selectedVehicle = getVehicleById(current.vehicleId);
   const vehicleMatches = Boolean(selectedVehicle && selectedVehicle.category === nextCategory);
@@ -275,15 +274,7 @@ export function reconcileCategorySwitch(
     returnDate: keepsRange ? current.returnDate : "",
     pickupTime: current.pickupTime,
     returnTime: keepsRange ? current.returnTime : "",
-    timeTbc: nextCategory === "selfdrive" || nextCategory === "bike" ? false : current.timeTbc,
-    selfdrive:
-      current.category === "selfdrive" ? current.selfdrive : createEmptyEnquiryDraft().selfdrive,
-    wedding: current.category === "wedding" ? current.wedding : createEmptyEnquiryDraft().wedding,
-    airport: current.category === "airport" ? current.airport : createEmptyEnquiryDraft().airport,
-    corporate:
-      current.category === "corporate" ? current.corporate : createEmptyEnquiryDraft().corporate,
-    bus: current.category === "bus" ? current.bus : createEmptyEnquiryDraft().bus,
-    bike: current.category === "bike" ? current.bike : createEmptyEnquiryDraft().bike,
+    timeTbc: Boolean(nextCategory) && !isRangeService(nextCategory) && current.timeTbc,
     notes: current.category === "" ? current.notes : "",
   };
 
@@ -322,157 +313,43 @@ export function validateEnquiryDraft(
   const today = istToday(now);
   const nowMinutes = istNowMinutes(now);
 
-  if (!draft.category) {
-    addError("category", "Choose a service.");
-    return { valid: false, errors, errorList };
+  if (
+    draft.vehicleMode === "vehicle" &&
+    draft.vehicleId &&
+    getVehicleById(draft.vehicleId)?.category !== draft.category
+  )
+    addError("vehicleId", "Choose a vehicle from this service or clear your selection.");
+  const range = allowsOptionalReturnDate(draft.category);
+  const { travelDate, returnDate } = draft;
+  if (travelDate) {
+    if (!isValidIsoDate(travelDate)) addError("travelDate", "Enter a valid calendar date.");
+    else if (travelDate < today) addError("travelDate", "Choose a current or future date.");
   }
-
-  if (draft.vehicleMode === "vehicle") {
-    const chosen = getVehicleById(draft.vehicleId);
-    if (!chosen || chosen.category !== draft.category) {
-      addError("vehicleId", "Select a vehicle from this service or choose Help me choose.");
-    }
+  if (range && returnDate) {
+    if (!isValidIsoDate(returnDate)) addError("returnDate", "Enter a valid return date.");
+    else if (returnDate < today) addError("returnDate", "Choose a current or future return date.");
+    else if (isValidIsoDate(travelDate) && returnDate < travelDate)
+      addError("returnDate", "Return date can’t be before the travel date.");
   }
-
-  const requiresStartDate =
-    draft.category !== "corporate" || draft.corporate.schedule === "one-time";
-
-  if (requiresStartDate && !draft.travelDate) {
-    addError("travelDate", "Choose a current or future date.");
-  } else if (draft.travelDate) {
-    if (!isValidIsoDate(draft.travelDate)) {
-      addError("travelDate", "Enter a valid calendar date.");
-    } else if (draft.travelDate < today) {
-      addError("travelDate", "Choose a current or future date.");
-    }
-  }
-
-  const pickupMins = draft.pickupTime ? parseTimeMinutes(draft.pickupTime) : null;
-  if (draft.pickupTime && pickupMins === null && !draft.timeTbc) {
+  const start = draft.timeTbc ? null : parseTimeMinutes(draft.pickupTime);
+  const end = parseTimeMinutes(draft.returnTime);
+  if (!draft.timeTbc && draft.pickupTime && start === null)
     addError("pickupTime", "Enter a valid pickup time.");
-  } else if (
-    !draft.timeTbc &&
-    draft.travelDate === today &&
-    pickupMins !== null &&
-    pickupMins < nowMinutes
-  ) {
+  else if (travelDate === today && start !== null && start < nowMinutes)
     addError("pickupTime", "Choose a current or future pickup time for today (IST).");
+  if (range && draft.returnTime) {
+    if (end === null) addError("returnTime", "Enter a valid return time.");
+    else if (returnDate === today && end < nowMinutes)
+      addError("returnTime", "Choose a current or future return time for today (IST).");
+    else if (travelDate && returnDate === travelDate && start !== null && end <= start)
+      addError("returnTime", "Return time must be after pickup on the same day.");
   }
-
-  if (draft.category === "selfdrive" || draft.category === "bike") {
-    if (!draft.returnDate) {
-      addError("returnDate", "Enter a return date after pickup.");
-    } else if (!isValidIsoDate(draft.returnDate)) {
-      addError("returnDate", "Enter a valid return date.");
-    } else if (draft.returnDate < today) {
-      addError("returnDate", "Choose a current or future return date.");
-    } else if (
-      draft.travelDate &&
-      isValidIsoDate(draft.travelDate) &&
-      draft.returnDate < draft.travelDate
-    ) {
-      addError("returnDate", "Enter a return date on or after pickup.");
-    }
-
-    const returnMins = draft.returnTime ? parseTimeMinutes(draft.returnTime) : null;
-    if (draft.returnTime && returnMins === null) {
-      addError("returnTime", "Enter a valid return time.");
-    }
-
-    if (
-      draft.travelDate &&
-      draft.returnDate &&
-      draft.travelDate === draft.returnDate &&
-      isValidIsoDate(draft.travelDate)
-    ) {
-      if (pickupMins === null || returnMins === null || returnMins <= pickupMins) {
-        if (pickupMins === null) {
-          addError("pickupTime", "For a same-day rental, enter pickup and return times.");
-        }
-        addError(
-          "returnTime",
-          "For a same-day rental, enter pickup and return times with return after pickup.",
-        );
-      }
-    }
+  const cat = draft.category;
+  if (cat === "selfdrive" || cat === "airport" || cat === "corporate" || cat === "bus") {
+    const count = draft[cat].passengers.trim();
+    if (count && !isPositiveWholeNumber(count))
+      addError(`${cat}.passengers`, "Enter a positive whole number of passengers.");
   }
-
-  if (draft.category === "selfdrive") {
-    if (draft.selfdrive.passengers.trim() && !isPositiveWholeNumber(draft.selfdrive.passengers)) {
-      addError("selfdrive.passengers", "Enter a positive whole number of passengers.");
-    }
-  }
-
-  if (draft.category === "wedding") {
-    if (!draft.wedding.eventVenue.trim()) {
-      addError("wedding.eventVenue", "Enter the event venue or area.");
-    }
-  }
-
-  if (draft.category === "airport") {
-    if (draft.airport.direction !== "pickup" && draft.airport.direction !== "drop") {
-      addError("airport.direction", "Select a transfer direction.");
-    }
-    if (!draft.timeTbc && pickupMins === null) {
-      addError("pickupTime", "Enter a transfer time or choose To be confirmed.");
-    }
-    if (!draft.airport.pickupLocation.trim()) {
-      addError("airport.pickupLocation", "Enter a pickup location.");
-    }
-    if (!draft.airport.dropDestination.trim()) {
-      addError("airport.dropDestination", "Enter a drop-off destination.");
-    }
-    if (draft.airport.passengers.trim() && !isPositiveWholeNumber(draft.airport.passengers)) {
-      addError("airport.passengers", "Enter a positive whole number of passengers.");
-    }
-  }
-
-  if (draft.category === "corporate") {
-    if (draft.corporate.schedule !== "one-time" && draft.corporate.schedule !== "recurring") {
-      addError("corporate.schedule", "Select a corporate schedule.");
-    }
-    if (!draft.corporate.journeyPurpose.trim()) {
-      addError("corporate.journeyPurpose", "Enter your destination or business requirement.");
-    }
-    if (draft.corporate.passengers.trim() && !isPositiveWholeNumber(draft.corporate.passengers)) {
-      addError("corporate.passengers", "Enter a positive whole number of passengers.");
-    }
-  }
-
-  if (draft.category === "bus") {
-    if (!draft.bus.passengers.trim() || !isPositiveWholeNumber(draft.bus.passengers)) {
-      addError("bus.passengers", "Enter a positive whole number of passengers.");
-    }
-    if (!draft.bus.pickupLocation.trim()) {
-      addError("bus.pickupLocation", "Enter a pickup location.");
-    }
-    if (!draft.bus.destination.trim()) {
-      addError("bus.destination", "Enter a destination.");
-    }
-    if (draft.returnDate) {
-      if (!isValidIsoDate(draft.returnDate)) {
-        addError("returnDate", "Enter a valid return date.");
-      } else if (
-        draft.travelDate &&
-        isValidIsoDate(draft.travelDate) &&
-        draft.returnDate < draft.travelDate
-      ) {
-        addError("returnDate", "Return date cannot precede the travel date.");
-      }
-      const returnMins = draft.returnTime ? parseTimeMinutes(draft.returnTime) : null;
-      if (draft.returnTime && returnMins === null) {
-        addError("returnTime", "Enter a valid return time.");
-      } else if (
-        draft.travelDate === draft.returnDate &&
-        pickupMins !== null &&
-        returnMins !== null &&
-        returnMins <= pickupMins
-      ) {
-        addError("returnTime", "Return time must be after departure time on the same day.");
-      }
-    }
-  }
-
   if (draft.notes.trim().length > MAX_NOTES_LENGTH) {
     addError("notes", `Keep additional requirements within ${MAX_NOTES_LENGTH} characters.`);
   }
@@ -493,8 +370,6 @@ export function buildEnquirySummaryItems(draft: EnquiryDraft): EnquiryReviewItem
   const chosen = getVehicleById(draft.vehicleId);
   if (draft.vehicleMode === "vehicle" && chosen && chosen.category === draft.category) {
     items.push({ label: "Vehicle", value: chosen.name });
-  } else {
-    items.push({ label: "Vehicle", value: "Help me choose" });
   }
 
   const formattedDate = draft.travelDate ? formatHumanDate(draft.travelDate) : "";
@@ -538,13 +413,14 @@ export function buildEnquirySummaryItems(draft: EnquiryDraft): EnquiryReviewItem
       break;
     }
     case "airport": {
-      items.push({
-        label: "Direction",
-        value:
-          draft.airport.direction === "pickup"
-            ? "Airport pickup (RGIA to Hyderabad city)"
-            : "Airport drop (Hyderabad city to RGIA)",
-      });
+      if (draft.airport.direction)
+        items.push({
+          label: "Direction",
+          value:
+            draft.airport.direction === "pickup"
+              ? "Airport pickup (RGIA to Hyderabad city)"
+              : "Airport drop (Hyderabad city to RGIA)",
+        });
       if (formattedDate) items.push({ label: "Travel date", value: formattedDate });
       if (draft.timeTbc) {
         items.push({ label: "Pickup time", value: "To be confirmed" });
@@ -569,13 +445,14 @@ export function buildEnquirySummaryItems(draft: EnquiryDraft): EnquiryReviewItem
       break;
     }
     case "corporate": {
-      items.push({
-        label: "Schedule",
-        value:
-          draft.corporate.schedule === "recurring"
-            ? "Recurring corporate requirement"
-            : "One-time business journey",
-      });
+      if (draft.corporate.schedule)
+        items.push({
+          label: "Schedule",
+          value:
+            draft.corporate.schedule === "recurring"
+              ? "Recurring corporate requirement"
+              : "One-time business journey",
+        });
       if (formattedDate) {
         items.push({
           label: draft.corporate.schedule === "recurring" ? "Proposed start date" : "Travel date",
@@ -644,6 +521,8 @@ export function buildEnquirySummaryItems(draft: EnquiryDraft): EnquiryReviewItem
       break;
     }
     default: {
+      if (formattedPickupTime) items.push({ label: "Pickup time", value: formattedPickupTime });
+      if (formattedReturnTime) items.push({ label: "Return time", value: formattedReturnTime });
       if (formattedDate) items.push({ label: "Travel date", value: formattedDate });
       if (formattedReturn) items.push({ label: "Return date", value: formattedReturn });
       break;
@@ -660,6 +539,8 @@ export function buildEnquirySummaryItems(draft: EnquiryDraft): EnquiryReviewItem
 /** Single structured WhatsApp message formatter omitting blank fields and internal IDs. */
 export function formatEnquiryMessage(draft: EnquiryDraft): string {
   const summaryItems = buildEnquirySummaryItems(draft);
+  if (!summaryItems.length)
+    return "Hello Ameena Travels! I’m looking for a rental in Hyderabad. Could you help me choose a vehicle and get a quote?";
   const lines = ["Hello Ameena Travels, I would like a rental quotation.", ""];
   for (const item of summaryItems) {
     lines.push(`${item.label}: ${item.value}`);
