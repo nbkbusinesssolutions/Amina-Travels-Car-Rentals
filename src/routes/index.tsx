@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MobileContactBar, SiteFooter, SiteHeader } from "@/components/ameena/site-chrome";
 import { HomeSections } from "@/components/ameena/home-sections";
-import { BrandIntro } from "@/components/ameena/brand-intro";
 import { buildAutoRentalJsonLd, buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
@@ -19,7 +18,6 @@ export const Route = createFileRoute("/")({
 function Home() {
   return (
     <div className="ameena-app">
-      <BrandIntro />
       <SiteHeader />
       <HomeSections />
       <SiteFooter />

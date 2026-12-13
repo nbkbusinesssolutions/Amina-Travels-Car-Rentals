@@ -45,7 +45,7 @@
   --rb-dur-reveal: 500ms;
   --rb-dur-hero: 760ms;
   /* Extra offset so hero motion starts as the branded intro leaves. */
-  --rb-intro-ms: 560ms;
+  --rb-intro-ms: 0ms;
   --rb-font-heading: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --rb-font-ui: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --rb-heading-weight: 650;
@@ -3532,10 +3532,6 @@
    visible without JavaScript.
    ============================================================ */
 
-html.rb-intro-seen {
-  --rb-intro-ms: 0ms;
-}
-
 /* --- 1. Branded opening ------------------------------------ */
 
 .rb-intro {
@@ -3549,13 +3545,17 @@ html.rb-intro-seen {
   z-index: 90;
   place-items: center;
   padding: 24px;
-  background: var(--rb-brand);
-  color: var(--rb-paper);
+  background: radial-gradient(ellipse at center, #14523d, #062a21 78%);
+  color: var(--gold);
   pointer-events: none;
-  animation: rb-intro-exit 640ms var(--rb-ease-std) forwards;
+  animation: rb-intro-exit 1240ms var(--rb-ease-std) forwards;
 }
 
-html.rb-intro-seen .rb-intro {
+html.rb-motion:not(.rb-navigated) .rb-hero {
+  --rb-intro-ms: 900ms;
+}
+html.rb-navigated .rb-intro,
+body:focus-within .rb-intro {
   display: none;
 }
 
@@ -3566,24 +3566,6 @@ html.rb-intro-seen .rb-intro {
   text-align: center;
 }
 
-.rb-intro-word {
-  font-family: var(--rb-font-heading);
-  font-size: clamp(26px, 5vw, 38px);
-  font-weight: 650;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-  animation: rb-intro-rise 460ms var(--rb-ease-std) 40ms backwards;
-}
-
-.rb-intro-sub {
-  color: var(--rb-sage);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  animation: rb-intro-rise 420ms var(--rb-ease-std) 140ms backwards;
-}
-
 .rb-intro-route {
   width: min(260px, 62vw);
   height: auto;
@@ -3592,17 +3574,18 @@ html.rb-intro-seen .rb-intro {
 }
 
 .rb-intro-road {
-  animation: rb-intro-draw 520ms linear 120ms backwards;
+  animation: rb-intro-draw 720ms linear 180ms backwards;
 }
 
 @keyframes rb-intro-exit {
   0% {
     opacity: 1;
   }
-  68% {
+  74% {
     opacity: 1;
   }
   100% {
+    visibility: hidden;
     opacity: 0;
   }
 }
@@ -3821,36 +3804,6 @@ html.rb-intro-seen .rb-intro {
   animation: rb-hero-fade 420ms var(--rb-ease-std) 720ms backwards;
 }
 
-/* --- 4. Vehicle, service and button micro-interactions ----- */
-
-.button svg,
-.rb-dock-submit svg,
-.rb-vehicle-quote svg,
-.rb-service-arrow svg {
-  transition: transform var(--rb-dur-micro) var(--rb-ease-std);
-}
-
-.button:active {
-  transform: translateY(0) scale(0.99);
-}
-
-.rb-vehicle-card:active {
-  transform: translateY(0);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .button:hover svg,
-  .rb-dock-submit:hover svg,
-  .rb-vehicle-quote:hover svg {
-    transform: translateX(2px);
-  }
-
-  .rb-service-tile:hover .rb-service-arrow svg,
-  .rb-service-tile:focus-visible .rb-service-arrow svg {
-    transform: translate(2px, -2px);
-  }
-}
-
 /* --- 5. Navigation and mobile menu ------------------------- */
 
 .mobile-menu {
@@ -4020,8 +3973,9 @@ html.rb-intro-seen .rb-intro {
   display: block;
 }
 .rb-intro .campaign-logo {
-  height: 140px;
-  animation: rb-intro-rise 0.46s var(--rb-ease-std) backwards;
+  height: clamp(142px, 38vw, 186px);
+  filter: drop-shadow(0 10px 18px #031e1a66);
+  animation: rb-intro-rise 0.55s var(--rb-ease-std) backwards;
 }
 .call-link,
 .menu-toggle,
@@ -4080,7 +4034,9 @@ html.rb-intro-seen .rb-intro {
   .rb-vehicle-details-link,
   .menu-toggle,
   .call-link,
-  .campaign-controls button
+  .campaign-controls button:enabled,
+  .rb-contact-bar-action,
+  .rb-cat-chip
 ):hover {
   box-shadow: 0 5px 12px #092a2226;
   transform: translateY(-2px);
@@ -4098,8 +4054,14 @@ html.rb-intro-seen .rb-intro {
   .rb-vehicle-details-link,
   .menu-toggle,
   .call-link,
-  .campaign-controls button
+  .campaign-controls button:enabled,
+  .rb-contact-bar-action,
+  .rb-cat-chip,
+  .campaign-pin,
+  .rb-text-link,
+  .rb-crumb-link
 ):active {
+  transition-duration: 75ms;
   transform: scale(0.97);
 }
 .rb-hero {
@@ -4249,7 +4211,7 @@ html.rb-intro-seen .rb-intro {
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
-.rb-service-tile svg {
+.rb-service-tile > span > svg {
   background: var(--rb-ink);
   color: white;
   flex: none;
@@ -4259,9 +4221,7 @@ html.rb-intro-seen .rb-intro {
   border-radius: 50%;
   transition: transform 0.22s;
 }
-.rb-service-tile:hover svg {
-  transform: rotate(45deg);
-}
+
 .rb-motion .campaign-link {
   animation: rb-hero-fade 0.52s var(--rb-ease-std) backwards;
 }
@@ -4502,5 +4462,182 @@ html.rb-intro-seen .rb-intro {
   }
   .campaign-copy .rb-hero-body {
     font-size: 15px;
+  }
+}
+
+/* Give touch users the same cues as pointer and keyboard users. */
+:where(a[href], button:enabled, summary, select) {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: #08723825;
+}
+:is(
+  .button,
+  .rb-dock-submit,
+  .rb-contact-bar-action,
+  .rb-vehicle-details-link,
+  .call-link,
+  .menu-toggle,
+  .rb-cat-chip,
+  .campaign-controls button:enabled
+) {
+  box-shadow:
+    0 2px 0 #062a2126,
+    0 4px 10px #062a210d;
+}
+.rb-contact-bar-action,
+.rb-cat-chip,
+.campaign-pin,
+.rb-text-link,
+.rb-crumb-link {
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s,
+    background-color 0.2s;
+}
+.rb-contact-bar-action {
+  border-radius: 12px;
+}
+.rb-contact-bar-action-primary {
+  background: var(--leaf);
+  border-color: var(--leaf);
+}
+.campaign-footer a:not(:has(img)),
+.rb-crumb-link,
+.rb-inline-link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 42%, transparent);
+  text-underline-offset: 4px;
+}
+:is(.rb-text-link, .rb-inline-link, .rb-crumb-link, .campaign-pin, .campaign-footer a):is(
+  :hover,
+  :focus-visible
+) {
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentColor;
+}
+.campaign-local address {
+  font-style: normal;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.campaign-directions {
+  gap: 10px;
+}
+.campaign-local .rb-hero-actions {
+  margin-top: 14px;
+}
+.rb-service-tile > span > svg {
+  box-shadow: 0 2px 4px #0003;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+.rb-service-tile:is(:hover, :focus-visible, :active) > span > svg {
+  background: var(--leaf);
+  transform: scale(1.1);
+}
+:is(a, button):focus-visible {
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button) > svg,
+  .rb-service-tile svg,
+  .brand img {
+    transition:
+      translate 0.22s var(--rb-ease-std),
+      scale 0.22s var(--rb-ease-std),
+      rotate 0.22s var(--rb-ease-std);
+  }
+  :is(a, button):is(:hover, :focus-visible, :active) .lucide-arrow-up-right {
+    translate: 2px -2px;
+  }
+  :is(a, button):is(:hover, :focus-visible, :active) .lucide-arrow-right {
+    translate: 4px 0;
+  }
+  :is(a, button):is(:hover, :focus-visible, :active) .lucide-arrow-left {
+    translate: -4px 0;
+  }
+  .brand:is(:hover, :focus-visible, :active) img {
+    scale: 1.04;
+  }
+  .menu-toggle:is(:hover, :focus-visible, :active) svg {
+    rotate: -8deg;
+    scale: 1.1;
+  }
+  .rb-motion .campaign-grid.rb-in .rb-service-tile svg {
+    animation: campaign-point 0.72s 0.55s ease-in-out 2;
+  }
+  .campaign-grid.rb-in .rb-service-tile:nth-child(even) svg {
+    animation-delay: 0.7s;
+  }
+  .rb-motion .campaign-local.rb-in address {
+    animation: rb-rise 0.5s 0.15s backwards;
+  }
+  .rb-motion .campaign-local.rb-in .campaign-directions {
+    animation: rb-rise 0.5s 0.28s backwards;
+  }
+  .rb-motion .campaign-local.rb-in iframe {
+    animation: rb-rise 0.55s 0.22s backwards;
+  }
+  .rb-motion .campaign-local.rb-in .lucide-map-pin,
+  .campaign-pin .lucide-map-pin {
+    animation: campaign-pin-drop 0.75s 1.25s ease 2;
+  }
+  .rb-motion .site-header .lucide-phone {
+    animation: campaign-ring 0.6s 1.9s ease 2;
+  }
+  .rb-motion .site-header .whatsapp-icon {
+    animation: campaign-pop 0.65s 2.4s ease 2;
+  }
+  .rb-motion .rb-contact-bar-action svg {
+    animation: campaign-pop 0.55s 0.15s ease;
+  }
+  :is(a, button):is(:hover, :focus-visible, :active) .lucide-phone {
+    animation: campaign-ring 0.6s ease;
+  }
+  :is(a, button):is(:hover, :focus-visible, :active)
+    :is(.whatsapp-icon, .lucide-message-circle, .lucide-copy) {
+    animation: campaign-pop 0.5s ease;
+  }
+  :is(.campaign-pin, .campaign-directions):is(:hover, :focus-visible, :active) .lucide-map-pin {
+    translate: 0 -3px;
+  }
+  @keyframes campaign-point {
+    40% {
+      translate: 2px -2px;
+      scale: 1.09;
+    }
+  }
+  @keyframes campaign-ring {
+    20%,
+    60% {
+      rotate: -16deg;
+    }
+    40%,
+    80% {
+      rotate: 14deg;
+    }
+  }
+  @keyframes campaign-pop {
+    40% {
+      scale: 1.19;
+      rotate: -6deg;
+    }
+    70% {
+      scale: 0.95;
+    }
+  }
+  @keyframes campaign-pin-drop {
+    35% {
+      translate: 0 -6px;
+    }
+    65% {
+      translate: 0 0;
+    }
+    80% {
+      translate: 0 -2px;
+    }
   }
 }

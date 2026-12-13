@@ -1,78 +1,45 @@
 import { BrandIdentity } from "./campaign";
-import { useEffect, useState } from "react";
 
-const INTRO_KEY = "rb-intro-seen";
-/** Total intro length including the fade into the homepage. */
-export const INTRO_MS = 640;
-
-function introAlreadySeen() {
-  try {
-    return window.sessionStorage.getItem(INTRO_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function rememberIntro() {
-  try {
-    window.sessionStorage.setItem(INTRO_KEY, "1");
-  } catch {
-    // Private mode or blocked storage: the intro simply shows once per load.
-  }
-}
-
-/**
- * Branded opening for the first homepage visit in a browsing session.
- * Decorative only: it never blocks input, never locks scroll, carries no
- * progress claim, and is removed from the DOM when it ends.
- */
+// The root stays mounted across route changes. CSS dismisses the intro even
+// if hydration is slow, without delaying page rendering or trapping input.
 export function BrandIntro() {
-  const [finished, setFinished] = useState(false);
-
-  useEffect(() => {
-    if (introAlreadySeen()) {
-      setFinished(true);
-      return;
-    }
-
-    rememberIntro();
-
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setFinished(true);
-      return;
-    }
-
-    const timer = window.setTimeout(() => setFinished(true), INTRO_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  if (finished) return null;
-
   return (
     <div className="rb-intro" aria-hidden="true">
       <div className="rb-intro-inner">
         <BrandIdentity />
         <svg
           className="rb-intro-route"
-          viewBox="0 0 260 26"
+          viewBox="0 0 260 32"
           width="260"
-          height="26"
-          aria-hidden="true"
+          height="32"
           focusable="false"
         >
-          <path
-            d="M2 19 H150 C178 19 186 9 214 9 H258"
-            fill="none"
-            stroke="#E8B75B"
+          <defs>
+            <path id="opening-road" pathLength="1" d="M5 23 H104 C138 23 128 9 164 9 H255" />
+          </defs>
+          <g fill="none" strokeLinecap="round" strokeWidth="3">
+            <use href="#opening-road" stroke="#ffffff38" />
+            <use
+              href="#opening-road"
+              className="rb-intro-road"
+              stroke="currentColor"
+              strokeDasharray="1"
+            />
+          </g>
+          <circle cx="5" cy="23" r="4" fill="currentColor" />
+          <circle
+            cx="255"
+            cy="9"
+            r="5"
+            fill="var(--rb-brand)"
+            stroke="currentColor"
             strokeWidth="2"
-            strokeLinecap="round"
-            pathLength="1"
-            strokeDasharray="1"
-            className="rb-intro-road"
           />
-          <circle cx="3" cy="19" r="3" fill="#F6F3EB" />
-          <circle cx="256" cy="9" r="3.4" fill="#E8B75B" />
+          <circle r="4" fill="white">
+            <animateMotion begin="0.18s" dur="0.72s" fill="freeze">
+              <mpath href="#opening-road" />
+            </animateMotion>
+          </circle>
         </svg>
       </div>
     </div>

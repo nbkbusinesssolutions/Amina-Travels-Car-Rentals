@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["dist", ".output", ".vinxi", ".oj-cache"],
+    ignores: ["dist", ".netlify", ".output", ".vinxi", ".oj-cache"],
   },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

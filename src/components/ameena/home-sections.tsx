@@ -328,9 +328,14 @@ export function HomeSections() {
               Find us
             </p>
             <h2>Visit us in New Malakpet</h2>
-            <p>#16-2-492, Palton, New Malakpet, Hyderabad – 500036 (TS)</p>
-            <a className="campaign-pin" href={MAP_LINK} target="_blank" rel="noopener noreferrer">
-              <MapPin size={17} />
+            <address>#16-2-492, Palton, New Malakpet, Hyderabad – 500036 (TS)</address>
+            <a
+              className="button campaign-gold campaign-directions"
+              href={MAP_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MapPin size={20} />
               Get directions <ArrowUpRight size={16} />
             </a>
             <div className="rb-hero-actions">

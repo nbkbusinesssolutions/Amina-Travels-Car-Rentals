@@ -1,3 +1,4 @@
+import { BrandIntro } from "@/components/ameena/brand-intro";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -110,15 +111,16 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
-        {/* Runs before paint: arms motion and hides a repeated intro for this session. */}
+        {/* Runs before paint: enable motion only when the user allows it. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              '(function(){try{var d=document.documentElement;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;d.classList.add("rb-motion");if(sessionStorage.getItem("rb-intro-seen")==="1")d.classList.add("rb-intro-seen");setTimeout(function(){if(!d.hasAttribute("data-rb-hydrated"))d.classList.add("rb-motion-settled");},4000);}catch(e){}})();',
+              '(function(){try{var d=document.documentElement;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;d.classList.add("rb-motion");setTimeout(function(){if(!d.hasAttribute("data-rb-hydrated"))d.classList.add("rb-motion-settled");},4000);}catch(e){}})();',
           }}
         />
       </head>
       <body>
+        <BrandIntro />
         {children}
         <Scripts />
       </body>
@@ -127,9 +129,12 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const router = useRouter();
   useEffect(() => {
-    document.documentElement.dataset["rbHydrated"] = "true";
-  }, []);
+    const root = document.documentElement;
+    root.dataset["rbHydrated"] = "true";
+    return router.subscribe("onBeforeNavigate", () => root.classList.add("rb-navigated"));
+  }, [router]);
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
