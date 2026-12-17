@@ -3538,55 +3538,108 @@
   display: none;
 }
 
-.rb-motion .rb-intro {
-  display: grid;
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  place-items: center;
-  padding: 24px;
-  background: radial-gradient(ellipse at center, #14523d, #062a21 78%);
-  color: var(--gold);
-  pointer-events: none;
-  animation: rb-intro-exit 1240ms var(--rb-ease-std) forwards;
-}
-
-html.rb-motion:not(.rb-navigated) .rb-hero {
-  --rb-intro-ms: 900ms;
-}
-html.rb-navigated .rb-intro,
-body:focus-within .rb-intro {
-  display: none;
+@media (prefers-reduced-motion: no-preference) {
+  html.rb-motion:not(.rb-navigated) .rb-hero {
+    --rb-intro-ms: 1240ms;
+  }
+  html.rb-motion:not(.rb-navigated) .rb-intro {
+    display: grid;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    place-items: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #15573e, #062a21 76%);
+    color: var(--gold);
+    pointer-events: none;
+    animation: rb-intro-exit 1580ms ease-in-out forwards;
+  }
+  /* Keep the animation clock running so blur never restarts the splash. */
+  body:focus-within .rb-intro {
+    visibility: hidden !important;
+  }
+  .rb-hero:focus-within .rb-hero-actions {
+    animation: none;
+  }
 }
 
 .rb-intro-inner {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  text-align: center;
+  width: min(96vw, 110svh, 640px);
 }
-
-.rb-intro-route {
-  width: min(260px, 62vw);
+.rb-intro .campaign-logo {
+  width: 49%;
+  max-width: 248px;
   height: auto;
-  margin-top: 10px;
-  overflow: visible;
+  filter: drop-shadow(0 8px 16px #031e1a66);
+  animation: rb-intro-rise 0.45s var(--rb-ease-std) backwards;
 }
-
-.rb-intro-road {
-  animation: rb-intro-draw 720ms linear 180ms backwards;
+.rb-intro-scene {
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(90deg, transparent, #000 16% 84%, transparent);
 }
-
-@keyframes rb-intro-exit {
-  0% {
-    opacity: 1;
+.rb-skyline {
+  animation: rb-intro-rise 0.55s var(--rb-ease-std) backwards;
+}
+.rb-drive {
+  animation: rb-drive 1390ms linear both;
+}
+.rb-wheel {
+  animation: rb-roll 1390ms linear both;
+}
+.rb-lane {
+  animation: rb-road 420ms linear 4;
+}
+@keyframes rb-road {
+  to {
+    stroke-dashoffset: 48;
   }
-  74% {
-    opacity: 1;
+}
+/* The wheel travel follows the two accelerations of the SUV. */
+@keyframes rb-drive {
+  0% {
+    transform: translateX(-370px);
+    animation-timing-function: cubic-bezier(0.18, 0.68, 0.3, 1);
+  }
+  44% {
+    transform: translateX(-14px);
+  }
+  68% {
+    transform: translateX(14px);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.85, 0.5);
   }
   100% {
-    visibility: hidden;
+    transform: translateX(370px);
+  }
+}
+@keyframes rb-roll {
+  0% {
+    transform: rotate(0turn);
+    animation-timing-function: cubic-bezier(0.18, 0.68, 0.3, 1);
+  }
+  44% {
+    transform: rotate(4.8turn);
+  }
+  68% {
+    transform: rotate(5.55turn);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.85, 0.5);
+  }
+  100% {
+    transform: rotate(10turn);
+  }
+}
+@keyframes rb-intro-exit {
+  0%,
+  76% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
     opacity: 0;
+    transform: translateY(-4%);
+    visibility: hidden;
   }
 }
 
@@ -3971,11 +4024,6 @@ body:focus-within .rb-intro {
   width: auto;
   height: 68px;
   display: block;
-}
-.rb-intro .campaign-logo {
-  height: clamp(142px, 38vw, 186px);
-  filter: drop-shadow(0 10px 18px #031e1a66);
-  animation: rb-intro-rise 0.55s var(--rb-ease-std) backwards;
 }
 .call-link,
 .menu-toggle,
