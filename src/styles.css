@@ -4368,6 +4368,13 @@
   width: fit-content;
 }
 .campaign-legal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  color: var(--rb-sage);
+
   border-top: 1px solid #ffffff40;
   padding: 16px 0;
   font-size: 12px;
@@ -4704,5 +4711,26 @@
     80% {
       translate: 0 -2px;
     }
+  }
+}
+
+.site-credit {
+  display: grid;
+  justify-items: start;
+}
+.campaign-footer .site-credit a[href] {
+  color: var(--rb-signal);
+  font-size: 15px;
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.campaign-footer .site-credit a:is(:hover, :focus-visible) {
+  color: white;
+  text-decoration: underline;
+}
+@media (min-width: 1024px) {
+  .site-credit {
+    justify-items: end;
   }
 }

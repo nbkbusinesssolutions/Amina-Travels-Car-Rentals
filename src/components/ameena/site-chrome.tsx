@@ -259,7 +259,22 @@ export function SiteFooter() {
             <p>New Malakpet, Hyderabad</p>
           </div>
         </div>
-        <p className="campaign-legal">© Ameena Travels · An enquiry does not reserve a vehicle.</p>
+        <div className="campaign-legal">
+          <p>© Ameena Travels · An enquiry does not reserve a vehicle.</p>
+          <div className="site-credit">
+            <span>Designed &amp; developed by</span>
+            <a
+              href="https://wa.me/916281653728"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with NBK Business Solutions on WhatsApp about website design"
+            >
+              <WhatsAppIcon size={17} /> NBK Business Solutions{" "}
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <span>Websites that turn visits into conversations.</span>
+          </div>
+        </div>
       </div>
     </footer>
   );
