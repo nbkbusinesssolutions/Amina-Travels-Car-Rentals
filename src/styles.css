@@ -4336,7 +4336,6 @@
   background: #082e25;
   color: white;
   font-size: 14px;
-  padding-bottom: 80px;
 }
 .campaign-footer h3 {
   font-size: 18px;
@@ -4372,12 +4371,24 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 4px 20px;
   color: var(--rb-sage);
-
   border-top: 1px solid #ffffff40;
   padding: 16px 0;
   font-size: 12px;
+}
+.site-credit {
+  color: #b5c9bf;
+}
+.campaign-footer .site-credit a {
+  min-height: 26px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.campaign-footer .site-credit a:is(:hover, :focus-visible) {
+  color: white;
 }
 @media (max-width: 1023px) {
   .call-link span,
@@ -4711,26 +4722,5 @@
     80% {
       translate: 0 -2px;
     }
-  }
-}
-
-.site-credit {
-  display: grid;
-  justify-items: start;
-}
-.campaign-footer .site-credit a[href] {
-  color: var(--rb-signal);
-  font-size: 15px;
-  min-height: 44px;
-  text-decoration: none;
-  font-weight: 700;
-}
-.campaign-footer .site-credit a:is(:hover, :focus-visible) {
-  color: white;
-  text-decoration: underline;
-}
-@media (min-width: 1024px) {
-  .site-credit {
-    justify-items: end;
   }
 }
