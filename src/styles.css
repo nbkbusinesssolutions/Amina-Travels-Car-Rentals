@@ -3554,6 +3554,23 @@
     pointer-events: none;
     animation: rb-intro-exit 1580ms ease-in-out forwards;
   }
+  html.rb-mobile-opening:not(.rb-navigated) .rb-hero {
+    --rb-intro-ms: 2350ms;
+  }
+  html.rb-mobile-opening:not(.rb-navigated) .rb-intro {
+    animation-duration: 3s;
+  }
+  .rb-mobile-opening :is(.rb-drive, .rb-wheel) {
+    animation-duration: 2650ms;
+  }
+  .rb-mobile-opening .rb-lane {
+    animation-duration: 750ms;
+  }
+  /* Let the skyline appear immediately while the logo decodes. */
+  html.rb-logo-pending:not(.rb-navigated)
+    :is(.rb-intro, .rb-intro .campaign-logo, .rb-drive, .rb-wheel, .rb-lane, .rb-hero *) {
+    animation-play-state: paused;
+  }
   /* Keep the animation clock running so blur never restarts the splash. */
   body:focus-within .rb-intro {
     visibility: hidden !important;

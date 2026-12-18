@@ -92,6 +92,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       {
         rel: "preload",
+        as: "image",
+        href: "/images/brand/ameena-mark.webp",
+        fetchPriority: "high",
+      },
+      {
+        rel: "preload",
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",
@@ -114,8 +120,23 @@ function RootShell({ children }: { children: ReactNode }) {
         {/* Runs before paint: enable motion only when the user allows it. */}
         <script
           dangerouslySetInnerHTML={{
-            __html:
-              '(function(){try{var d=document.documentElement;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;d.classList.add("rb-motion");setTimeout(function(){if(!d.hasAttribute("data-rb-hydrated"))d.classList.add("rb-motion-settled");},4000);}catch(e){}})();',
+            __html: `(function () {
+              const root = document.documentElement;
+              if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+              root.classList.add("rb-motion");
+              setTimeout(() => {
+                if (!root.hasAttribute("data-rb-hydrated")) root.classList.add("rb-motion-settled");
+              }, 4000);
+
+              // Choose timing once so rotating a phone cannot restart the intro.
+              if (!matchMedia("(max-width: 767px), (pointer: coarse)").matches) return;
+              root.classList.add("rb-mobile-opening", "rb-logo-pending");
+              const start = () => root.classList.remove("rb-logo-pending");
+              setTimeout(start, 1400);
+              const logo = new Image();
+              logo.src = "/images/brand/ameena-mark.webp";
+              logo.decode().then(start, start);
+            })();`,
           }}
         />
       </head>
